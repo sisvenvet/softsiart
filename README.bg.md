@@ -28,7 +28,7 @@
 
 ## Технологии
 
-- **Backend:** Laravel 13, PHP 8.5, Sanctum
+- **Backend:** Laravel 13, PHP 8.5, Breeze, Sanctum
 - **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS
 - **База данни:** PostgreSQL 18
 - **Контейнери:** PHP, Nginx, Node.js, queue, Mailpit и PostgreSQL с Docker Compose
@@ -130,6 +130,17 @@ Backend тестовете използват отделна база данни
 | `GET /categories` | Списък с категории |
 | `POST /categories`, `PUT`, `DELETE /categories/{id}` | Управление на категориите (собственици) |
 | `GET /users`, `PUT /users/{id}/role` | Управление на ролите (собственици) |
+
+## Вход с Laravel Breeze
+
+Входът е започнат с [Laravel Breeze](https://github.com/laravel/breeze), който генерира готов код за вход и регистрация в самия проект. След това кодът е адаптиран за отделен frontend с Next.js:
+
+- **Запазено от Breeze:** проверката при вход в `app/Http/Requests/Auth/LoginRequest.php`, която също спира за кратко нови опити след пет грешни пароли.
+- **Пренаписано като API по логиката на Breeze:** регистрация, изход, забравена парола, профил и изтриване на акаунт.
+- **Заменено:** Vue страниците на Breeze със страници в Next.js.
+- **Добавено:** Laravel Sanctum, който разпознава влезлия потребител чрез защитена сесийна бисквитка, и роли, които се дават от собственик.
+
+Breeze е зависимост само за разработка, защото единствено генерира код и не е нужен, докато приложението работи. Не изпълнявайте отново `php artisan breeze:install`, защото може да презапише адаптираните файлове.
 
 ## Сигурност
 

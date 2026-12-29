@@ -26,7 +26,7 @@ An internal platform where teams share the AI tools, libraries and applications 
 
 ## Technology
 
-- **Backend:** Laravel 13, PHP 8.5, Sanctum
+- **Backend:** Laravel 13, PHP 8.5, Breeze, Sanctum
 - **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS
 - **Database:** PostgreSQL 18
 - **Containers:** PHP, Nginx, Node.js, a queue worker, Mailpit and PostgreSQL with Docker Compose
@@ -128,6 +128,17 @@ All paths start with `/api/v1`.
 | `GET /categories` | List categories |
 | `POST /categories`, `PUT`, `DELETE /categories/{id}` | Manage categories (owners) |
 | `GET /users`, `PUT /users/{id}/role` | Manage people's roles (owners) |
+
+## Login with Laravel Breeze
+
+Login started from [Laravel Breeze](https://github.com/laravel/breeze), which generates ready-made authentication code inside the project. That code was then adapted for a separate Next.js frontend:
+
+- **Kept from Breeze:** the login check in `app/Http/Requests/Auth/LoginRequest.php`, which also blocks further attempts for a short time after five wrong passwords.
+- **Rewritten as an API, following Breeze's logic:** registration, sign-out, password reset, profile and account deletion.
+- **Replaced:** Breeze's Vue pages, with pages in Next.js.
+- **Added:** Laravel Sanctum, which recognises the signed-in person through a secure session cookie, and roles assigned by an owner.
+
+Breeze is a development dependency, because it only generates code and isn't needed while the app runs. Don't run `php artisan breeze:install` again: it can overwrite the adapted files.
 
 ## Security
 
