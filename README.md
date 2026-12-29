@@ -12,7 +12,7 @@ An internal platform where teams share the AI tools, libraries and applications 
 - **Categorise** each tool in one to five categories.
 - **Recommend** a tool for one or more roles, with a note explaining why.
 - **Find tools** by searching, filtering by type, category or role, and sorting by most recommended.
-- **Get suggestions for your role** on the "For you" page.
+- **Start from a dashboard for your role**, with a greeting, buttons for your kind of work and the tools most recommended to you. The buttons for each role are listed in `frontend/lib/role-home.ts`.
 
 ![All tools with search and filters](docs/all-tools.png)
 
@@ -27,7 +27,7 @@ An internal platform where teams share the AI tools, libraries and applications 
 ## Technology
 
 - **Backend:** Laravel 13, PHP 8.5, Breeze, Sanctum
-- **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS
+- **Frontend:** Next.js 16 (started with `create-next-app`), React 19, TypeScript, Tailwind CSS
 - **Database:** PostgreSQL 18
 - **Containers:** PHP, Nginx, Node.js, a queue worker, Mailpit and PostgreSQL with Docker Compose
 

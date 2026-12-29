@@ -2,25 +2,18 @@
 
 import Link from "next/link";
 import useSWR from "swr";
-import { ROLES, type Page, type Tool } from "@/lib/types";
+import { ROLE_ACTIONS } from "@/lib/role-home";
+import { ROLES, type Category, type Item, type Page, type Tool } from "@/lib/types";
 import { useMember } from "./app-shell";
 import { ToolGrid } from "./tool-card";
-import { ErrorMessage, Loading, PageTitle } from "./ui";
+import { ErrorMessage, Loading } from "./ui";
 
 export function Dashboard() {
   const { role } = useMember();
 
   return (
     <>
-      <PageTitle
-        action={
-          <Link href="/tools/new" className="btn btn-primary">
-            Share a tool
-          </Link>
-        }
-      >
-        For you
-      </PageTitle>
+      <Welcome />
       <ToolSection
         title={`Most recommended for ${ROLES[role]}`}
         query={`recommended_for=${role}&sort=recommended&per_page=6`}
@@ -28,6 +21,36 @@ export function Dashboard() {
       />
       <ToolSection title="Recently shared" query="per_page=6" empty="No tools have been shared yet." />
     </>
+  );
+}
+
+function Welcome() {
+  const { name, role } = useMember();
+  const { data: categories } = useSWR<Item<Category[]>>("/categories");
+  const actions = ROLE_ACTIONS[role].filter(
+    ({ category }) => !category || categories?.data.some(({ slug }) => slug === category),
+  );
+
+  return (
+    <section className="mb-10">
+      <h1 className="text-2xl font-semibold tracking-tight break-words">Welcome, {name}!</h1>
+      <p className="mt-2 max-w-2xl">
+        Your role is <strong className="font-semibold">{ROLES[role]}</strong>.{" "}
+        {role === "owner"
+          ? "You can manage every tool, the categories and people's roles."
+          : "You can share and recommend tools, and edit the ones you shared."}
+      </p>
+      <nav aria-label="Quick actions" className="mt-6 flex flex-wrap gap-3">
+        <Link href="/tools/new" className="btn btn-primary">
+          Share a tool
+        </Link>
+        {actions.map(({ label, href }) => (
+          <Link key={href} href={href} className="btn">
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </section>
   );
 }
 

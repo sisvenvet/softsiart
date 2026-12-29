@@ -7,6 +7,8 @@ import useSWR, { SWRConfig, useSWRConfig } from "swr";
 import { api, ApiError } from "@/lib/api";
 import { ROLES, type Item, type Role, type User } from "@/lib/types";
 import { useSubmit } from "@/lib/use-submit";
+import { Landing } from "./landing";
+import { Footer, Logo, SiteLayout } from "./site-layout";
 import { ErrorMessage, Loading } from "./ui";
 
 type Member = User & { role: Role };
@@ -51,9 +53,11 @@ function Gate({ children }: { children: ReactNode }) {
   const { data, error, mutate } = useSWR<Item<User>, Error>("/user");
   const signedOut = error instanceof ApiError && error.status === 401;
 
+  const showLanding = signedOut && pathname === "/";
+
   useEffect(() => {
-    if (signedOut) router.replace("/login");
-  }, [signedOut, router]);
+    if (signedOut && !showLanding) router.replace("/login");
+  }, [signedOut, showLanding, router]);
 
   if (error && !signedOut) {
     return (
@@ -65,6 +69,8 @@ function Gate({ children }: { children: ReactNode }) {
       </main>
     );
   }
+
+  if (showLanding) return <Landing />;
 
   if (signedOut || !data) {
     return (
@@ -78,22 +84,24 @@ function Gate({ children }: { children: ReactNode }) {
 
   if (user.role === null && pathname !== "/profile") {
     return (
-      <main className="mx-auto max-w-md space-y-4 px-4 py-16">
-        <h1 className="text-2xl font-semibold tracking-tight">Waiting for access</h1>
-        <p>
-          Your account ({user.email}) is ready, but an owner still needs to give you a role before
-          you can see the tools.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <button className="btn btn-primary" onClick={() => mutate()}>
-            Check again
-          </button>
-          <Link href="/profile" className="btn">
-            Your profile
-          </Link>
-          <SignOutButton />
-        </div>
-      </main>
+      <SiteLayout showSignIn={false} userId={user.id}>
+        <main className="mx-auto w-full max-w-md space-y-4 px-4 py-16">
+          <h1 className="text-2xl font-semibold tracking-tight">Waiting for access</h1>
+          <p>
+            Your account ({user.email}) is ready, but an owner still needs to give you a role before
+            you can see the tools.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button className="btn btn-primary" onClick={() => mutate()}>
+              Check again
+            </button>
+            <Link href="/profile" className="btn">
+              Your profile
+            </Link>
+            <SignOutButton />
+          </div>
+        </main>
+      </SiteLayout>
     );
   }
 
@@ -101,6 +109,7 @@ function Gate({ children }: { children: ReactNode }) {
     <UserContext value={user}>
       <Header user={user} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+      <Footer userId={user.id} />
     </UserContext>
   );
 }
@@ -121,9 +130,7 @@ function Header({ user }: { user: User }) {
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-        <Link href="/" className="font-semibold">
-          AI toolbox
-        </Link>
+        <Logo />
         <nav aria-label="Main" className="order-last flex w-full gap-1 overflow-x-auto md:order-none md:w-auto">
           {links.map(({ href, label }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href);

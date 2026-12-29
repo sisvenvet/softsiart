@@ -25,7 +25,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <AuthPage title={registering ? "Create an account" : "Sign in"}>
+    <AuthPage title={registering ? "Create an account" : "Sign in"} showSignIn={registering}>
       <form method="post" onSubmit={handleSubmit} className="space-y-4">
         <ErrorMessage>{message}</ErrorMessage>
         {registering && (
