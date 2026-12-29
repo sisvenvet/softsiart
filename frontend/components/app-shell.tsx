@@ -1,0 +1,164 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useContext, useEffect, type ReactNode } from "react";
+import useSWR, { SWRConfig, useSWRConfig } from "swr";
+import { api, ApiError } from "@/lib/api";
+import { ROLES, type Item, type Role, type User } from "@/lib/types";
+import { useSubmit } from "@/lib/use-submit";
+import { ErrorMessage, Loading } from "./ui";
+
+type Member = User & { role: Role };
+
+const MemberContext = createContext<Member | null>(null);
+
+export function useMember(): Member {
+  const member = useContext(MemberContext);
+  if (!member) throw new Error("useMember must be used inside AppShell");
+  return member;
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { mutate } = useSWRConfig();
+
+  return (
+    <SWRConfig
+      value={{
+        fetcher: (path: string) => api(path),
+        shouldRetryOnError: false,
+        onError: (error, key) => {
+          // The session ended while the app was open, so check who is signed in again.
+          if (error instanceof ApiError && error.status === 401 && key !== "/user") mutate("/user");
+        },
+      }}
+    >
+      <Gate>{children}</Gate>
+    </SWRConfig>
+  );
+}
+
+function Gate({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const { data, error, mutate } = useSWR<Item<User>, Error>("/user");
+  const signedOut = error instanceof ApiError && error.status === 401;
+
+  useEffect(() => {
+    if (signedOut) router.replace("/login");
+  }, [signedOut, router]);
+
+  if (error && !signedOut) {
+    return (
+      <main className="mx-auto max-w-md space-y-4 px-4 py-16">
+        <ErrorMessage>{error.message}</ErrorMessage>
+        <button className="btn" onClick={() => mutate()}>
+          Try again
+        </button>
+      </main>
+    );
+  }
+
+  if (signedOut || !data) {
+    return (
+      <main className="mx-auto max-w-6xl px-4">
+        <Loading />
+      </main>
+    );
+  }
+
+  const user = data.data;
+
+  if (user.role === null) {
+    return (
+      <main className="mx-auto max-w-md space-y-4 px-4 py-16">
+        <h1 className="text-2xl font-semibold tracking-tight">Waiting for access</h1>
+        <p>
+          Your account ({user.email}) is ready, but an owner still needs to give you a role before
+          you can see the tools.
+        </p>
+        <div className="flex gap-3">
+          <button className="btn btn-primary" onClick={() => mutate()}>
+            Check again
+          </button>
+          <SignOutButton />
+        </div>
+      </main>
+    );
+  }
+
+  const member: Member = { ...user, role: user.role };
+
+  return (
+    <MemberContext value={member}>
+      <Header member={member} />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+    </MemberContext>
+  );
+}
+
+function Header({ member }: { member: Member }) {
+  const pathname = usePathname();
+  const links = [
+    { href: "/", label: "For you" },
+    { href: "/tools", label: "All tools" },
+    ...(member.role === "owner"
+      ? [
+          { href: "/admin/users", label: "People" },
+          { href: "/admin/categories", label: "Categories" },
+        ]
+      : []),
+  ];
+
+  return (
+    <header className="border-b border-line bg-surface">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+        <Link href="/" className="font-semibold">
+          AI toolbox
+        </Link>
+        <nav aria-label="Main" className="order-last flex w-full gap-1 overflow-x-auto md:order-none md:w-auto">
+          {links.map(({ href, label }) => {
+            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className="rounded-md px-3 py-2 text-sm whitespace-nowrap text-muted hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:font-medium aria-[current=page]:text-accent-dark"
+              >
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="ml-auto flex items-center gap-3 text-sm">
+          <span className="hidden text-muted sm:inline">
+            {member.name}, {ROLES[member.role]}
+          </span>
+          <SignOutButton />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function SignOutButton() {
+  const { busy, submit, message } = useSubmit();
+
+  function signOut() {
+    submit(async () => {
+      await api("/session", { method: "DELETE" });
+      // A full page load clears everything the previous user had loaded.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/login");
+    });
+  }
+
+  return (
+    <>
+      <button className="btn" disabled={busy} onClick={signOut}>
+        Sign out
+      </button>
+      {message && <ErrorMessage>{message}</ErrorMessage>}
+    </>
+  );
+}

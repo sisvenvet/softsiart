@@ -58,6 +58,8 @@ class ToolRequest extends FormRequest
     {
         return [
             'url.unique' => 'This tool has already been shared.',
+            'category_ids.required' => 'Choose at least one category.',
+            'category_ids.max' => 'Choose at most :max categories.',
         ];
     }
 }

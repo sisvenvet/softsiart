@@ -1,0 +1,49 @@
+<?php
+
+namespace Tests\Feature\Api\V1;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class RegistrationControllerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_registers_and_signs_in_without_a_role_even_when_one_is_sent(): void
+    {
+        $this->postJson('/api/v1/registration', $this->payload(['role' => 'owner']))
+            ->assertCreated()
+            ->assertJsonPath('data.role', null);
+
+        $this->assertAuthenticatedAs(User::sole());
+        $this->assertDatabaseHas('users', ['email' => 'sam@example.com', 'role' => null]);
+    }
+
+    public function test_returns_422_when_the_email_is_taken(): void
+    {
+        User::factory()->create(['email' => 'sam@example.com']);
+
+        $this->postJson('/api/v1/registration', $this->payload())
+            ->assertUnprocessable()
+            ->assertOnlyJsonValidationErrors('email');
+
+        $this->assertDatabaseCount('users', 1);
+        $this->assertGuest();
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function payload(array $overrides = []): array
+    {
+        return [
+            'name' => 'Sam',
+            'email' => 'sam@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            ...$overrides,
+        ];
+    }
+}

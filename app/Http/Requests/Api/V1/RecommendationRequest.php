@@ -30,4 +30,16 @@ class RecommendationRequest extends FormRequest
             'note' => ['nullable', 'string', 'max:1000'],
         ];
     }
+
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'roles.required' => 'Choose at least one role.',
+        ];
+    }
 }

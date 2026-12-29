@@ -154,7 +154,13 @@ class ToolControllerTest extends TestCase
         $this->actingAs($this->member())
             ->postJson('/api/v1/tools', [])
             ->assertUnprocessable()
-            ->assertOnlyJsonValidationErrors(['name', 'type', 'url', 'description', 'category_ids']);
+            ->assertOnlyJsonValidationErrors([
+                'name',
+                'type',
+                'url',
+                'description',
+                'category_ids' => 'Choose at least one category.',
+            ]);
     }
 
     /**
