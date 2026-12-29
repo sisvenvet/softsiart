@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\ToolType;
 use App\Enums\UserRole;
 use App\Models\Category;
+use App\Models\Recommendation;
 use App\Models\Tool;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -57,6 +58,22 @@ class DemoSeeder extends Seeder
             'url' => 'https://github.com/microsoft/playwright-mcp',
             'description' => 'Lets an AI assistant control a browser, which helps with exploring and testing web pages.',
         ]);
+
+        $this->recommend('backend@example.com', 'https://claude.com/claude-code', [UserRole::Backend, UserRole::Frontend], 'Great for understanding unfamiliar code.');
+        $this->recommend('frontend@example.com', 'https://claude.com/claude-code', [UserRole::Frontend], 'Speeds up building components.');
+        $this->recommend('backend@example.com', 'https://github.com/laravel/boost', [UserRole::Backend], 'Keeps suggestions in line with our Laravel version.');
+        $this->recommend('qa@example.com', 'https://github.com/microsoft/playwright-mcp', [UserRole::Qa, UserRole::Frontend], 'Good for reproducing bugs quickly.');
+    }
+
+    /**
+     * @param  list<UserRole>  $roles
+     */
+    private function recommend(string $email, string $url, array $roles, string $note): void
+    {
+        Recommendation::firstOrCreate([
+            'user_id' => User::where('email', $email)->firstOrFail()->id,
+            'tool_id' => Tool::where('url', $url)->firstOrFail()->id,
+        ], ['roles' => $roles, 'note' => $note]);
     }
 
     /**

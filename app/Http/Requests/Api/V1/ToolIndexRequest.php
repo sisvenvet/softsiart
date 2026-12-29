@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1;
 
 use App\Enums\ToolType;
+use App\Enums\UserRole;
 use App\Models\Tool;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -29,7 +30,8 @@ class ToolIndexRequest extends FormRequest
             'search' => ['nullable', 'string', 'max:100'],
             'type' => ['nullable', Rule::enum(ToolType::class)],
             'category' => ['nullable', 'string', 'max:255'],
-            'sort' => ['nullable', Rule::in(['newest', 'name'])],
+            'recommended_for' => ['nullable', Rule::enum(UserRole::class)],
+            'sort' => ['nullable', Rule::in(['newest', 'name', 'recommended'])],
             'per_page' => ['nullable', 'integer', 'between:1,50'],
         ];
     }

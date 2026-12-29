@@ -31,6 +31,14 @@ class ToolResource extends JsonResource
                 'name' => $this->creator->name,
                 'role' => $this->creator->role?->value,
             ] : null),
+            'recommendations_count' => $this->whenCounted('recommendations'),
+            'recommended_for_my_role_count' => $this->whenCounted('recommended_for_my_role'),
+            'my_recommendation' => $this->whenLoaded(
+                'recommendations',
+                fn (): ?RecommendationResource => ($mine = $this->recommendations->firstWhere('user_id', $request->user()->id))
+                    ? new RecommendationResource($mine)
+                    : null,
+            ),
             'can' => [
                 'update' => $request->user()->can('update', $this->resource),
                 'delete' => $request->user()->can('delete', $this->resource),

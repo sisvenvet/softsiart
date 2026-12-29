@@ -22,6 +22,11 @@ class ToolPolicy
         return $user->isMember();
     }
 
+    public function recommend(User $user, Tool $tool): bool
+    {
+        return $user->isMember();
+    }
+
     public function update(User $user, Tool $tool): bool
     {
         return $user->isOwner() || ($user->isMember() && $tool->user_id === $user->id);
