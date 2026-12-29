@@ -1,58 +1,134 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# AI toolbox
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+[Български](README.bg.md)
 
-## About Laravel
+An internal platform where teams share the AI tools, libraries and applications they discover, and recommend them to colleagues by role.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+![Tools recommended for the signed-in user's role](docs/for-you.png)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## What it does
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Share tools** with a link, type, description and instructions for use. The same link can't be shared twice.
+- **Categorise** each tool in one to five categories.
+- **Recommend** a tool for one or more roles, with a note explaining why.
+- **Find tools** by searching, filtering by type, category or role, and sorting by most recommended.
+- **Get suggestions for your role** on the "For you" page.
 
-## Learning Laravel
+![All tools with search and filters](docs/all-tools.png)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### Roles
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+| Role | Access |
+|---|---|
+| No role yet | Only a "Waiting for access" page |
+| Backend, Frontend, QA, Designer, Project manager | See, share and recommend tools; edit and delete their own |
+| Owner | All of the above for any tool, plus categories and people's roles |
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Technology
 
-## Agentic Development
+- **Backend:** Laravel 13, PHP 8.5, Sanctum
+- **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS
+- **Database:** PostgreSQL 18 in Docker
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+The browser only talks to Next.js, which passes `/api` requests on to Laravel. This keeps Laravel's login cookie on one site.
 
-```bash
-composer require laravel/boost --dev
+## Setup
 
-php artisan boost:install
+You need PHP 8.5 with the `pdo_pgsql` extension, Composer, Node.js 24 and Docker with Compose. Port 5432 must be free, or set another `DB_PORT` in `.env`.
+
+```sh
+composer install
+cp .env.example .env
+php artisan key:generate
+docker compose up -d --wait
+php artisan migrate --seed
+npm ci
+npm run build
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Set your own `DB_PASSWORD` in `.env` before the `docker compose` step. The two `npm` commands build the older Vue pages, which still handle password reset and profile editing.
 
-## Contributing
+In a second terminal:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```sh
+cd frontend
+npm ci
+npm run dev
+```
 
-## Code of Conduct
+Open <http://localhost:3000>. Use `localhost` rather than `127.0.0.1`, otherwise login won't work.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Demo accounts
 
-## Security Vulnerabilities
+The password for all of them is `password`. They are never created in production.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Email | Role |
+|---|---|
+| `owner@example.com` | Owner |
+| `backend@example.com` | Backend |
+| `frontend@example.com` | Frontend |
+| `qa@example.com` | QA |
+| `designer@example.com` | Designer |
+| `project-manager@example.com` | Project manager |
 
-## License
+To make a registered user an owner without the demo accounts:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```sh
+php artisan users:assign-role user@example.com owner
+```
+
+## Tests
+
+```sh
+php artisan test
+cd frontend && npm run lint && npm run build
+```
+
+The backend tests use a separate `softsiart_testing` database, which Docker creates the first time it starts.
+
+## API
+
+All paths start with `/api/v1`.
+
+| Method and path | Purpose |
+|---|---|
+| `POST /registration` | Create an account |
+| `POST /session`, `DELETE /session` | Sign in, sign out |
+| `GET /user` | The signed-in user |
+| `GET /tools` | List tools: `search`, `type`, `category`, `recommended_for`, `sort`, `per_page`, `page` |
+| `POST /tools` | Share a tool |
+| `GET`, `PUT`, `PATCH`, `DELETE /tools/{id}` | View, edit or delete a tool |
+| `GET /tools/{id}/recommendations` | Who recommends it, and why |
+| `PUT`, `DELETE /tools/{id}/recommendation` | Save or withdraw your recommendation |
+| `GET /categories` | List categories |
+| `POST /categories`, `PUT`, `DELETE /categories/{id}` | Manage categories (owners) |
+| `GET /users`, `PUT /users/{id}/role` | Manage people's roles (owners) |
+
+## Security
+
+- New accounts have no access until an owner gives them a role, and a role can't be set through registration or the profile.
+- Laravel checks permissions on every request. The frontend only hides what a user can't do.
+- Changes need a CSRF token, passwords are hashed, and login attempts, registrations and API requests are limited.
+- Tool links must start with `http` or `https`, so a link can't run a script.
+- Colleagues see each other's names and roles. Only owners see email addresses.
+
+## How AI was used
+
+The project was built with [Claude Code](https://claude.com/claude-code) as an assistant. Laravel Boost gave it guidelines for this Laravel version.
+
+**The person** set the goal, chose the direction and approved each stage: Next.js for the interface, PostgreSQL instead of SQLite, the order of work, and what to commit.
+
+**The AI** compared the starter project with the task, proposed a plan, wrote the code and tests, and checked the result in a real browser.
+
+Running and testing the work, not just generating it, caught problems such as these:
+
+- Search ignored letter case only for Latin letters on SQLite, and would have become case-sensitive on PostgreSQL. It now works for Cyrillic too, and a test covers it.
+- PostgreSQL rejects a tool address with a non-numeric ID, which could have caused a server error. It now returns "not found".
+- The first Next.js build picked up the styling setup of the older Vue app.
+
+## Known limitations
+
+- Password reset and profile editing are still in the older Vue interface at <http://localhost:8000>.
+- Emails are written to `storage/logs/laravel.log` until a mail service is set up.
+- Anyone who can reach the site can register, although they see nothing until they get a role.
