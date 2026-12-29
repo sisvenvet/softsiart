@@ -11,12 +11,19 @@ import { ErrorMessage, Loading } from "./ui";
 
 type Member = User & { role: Role };
 
-const MemberContext = createContext<Member | null>(null);
+const UserContext = createContext<User | null>(null);
 
+export function useUser(): User {
+  const user = useContext(UserContext);
+  if (!user) throw new Error("useUser must be used inside AppShell");
+  return user;
+}
+
+/** The signed-in user on pages that need a role, which is every page except the profile. */
 export function useMember(): Member {
-  const member = useContext(MemberContext);
-  if (!member) throw new Error("useMember must be used inside AppShell");
-  return member;
+  const user = useUser();
+  if (user.role === null) throw new Error("useMember must be used by someone with a role");
+  return { ...user, role: user.role };
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -40,6 +47,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function Gate({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { data, error, mutate } = useSWR<Item<User>, Error>("/user");
   const signedOut = error instanceof ApiError && error.status === 401;
 
@@ -68,7 +76,7 @@ function Gate({ children }: { children: ReactNode }) {
 
   const user = data.data;
 
-  if (user.role === null) {
+  if (user.role === null && pathname !== "/profile") {
     return (
       <main className="mx-auto max-w-md space-y-4 px-4 py-16">
         <h1 className="text-2xl font-semibold tracking-tight">Waiting for access</h1>
@@ -76,32 +84,33 @@ function Gate({ children }: { children: ReactNode }) {
           Your account ({user.email}) is ready, but an owner still needs to give you a role before
           you can see the tools.
         </p>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <button className="btn btn-primary" onClick={() => mutate()}>
             Check again
           </button>
+          <Link href="/profile" className="btn">
+            Your profile
+          </Link>
           <SignOutButton />
         </div>
       </main>
     );
   }
 
-  const member: Member = { ...user, role: user.role };
-
   return (
-    <MemberContext value={member}>
-      <Header member={member} />
+    <UserContext value={user}>
+      <Header user={user} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
-    </MemberContext>
+    </UserContext>
   );
 }
 
-function Header({ member }: { member: Member }) {
+function Header({ user }: { user: User }) {
   const pathname = usePathname();
   const links = [
     { href: "/", label: "For you" },
     { href: "/tools", label: "All tools" },
-    ...(member.role === "owner"
+    ...(user.role === "owner"
       ? [
           { href: "/admin/users", label: "People" },
           { href: "/admin/categories", label: "Categories" },
@@ -131,9 +140,10 @@ function Header({ member }: { member: Member }) {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-3 text-sm">
-          <span className="hidden text-muted sm:inline">
-            {member.name}, {ROLES[member.role]}
-          </span>
+          <Link href="/profile" className="max-w-40 truncate text-muted underline hover:text-ink sm:max-w-none">
+            {user.name}
+            {user.role && <span className="hidden sm:inline">, {ROLES[user.role]}</span>}
+          </Link>
           <SignOutButton />
         </div>
       </div>

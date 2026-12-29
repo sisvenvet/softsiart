@@ -42,12 +42,10 @@ cp .env.example .env
 php artisan key:generate
 docker compose up -d --wait
 php artisan migrate --seed
-npm ci
-npm run build
 php artisan serve
 ```
 
-Set your own `DB_PASSWORD` in `.env` before the `docker compose` step. The two `npm` commands build the older Vue pages, which still handle password reset and profile editing.
+Set your own `DB_PASSWORD` in `.env` before the `docker compose` step.
 
 In a second terminal:
 
@@ -95,7 +93,9 @@ All paths start with `/api/v1`.
 |---|---|
 | `POST /registration` | Create an account |
 | `POST /session`, `DELETE /session` | Sign in, sign out |
-| `GET /user` | The signed-in user |
+| `POST /password-reset-link`, `POST /password-reset` | Email a reset link, set a new password |
+| `GET`, `PATCH`, `DELETE /user` | View, edit or delete your account |
+| `PUT /user/password` | Change your password |
 | `GET /tools` | List tools: `search`, `type`, `category`, `recommended_for`, `sort`, `per_page`, `page` |
 | `POST /tools` | Share a tool |
 | `GET`, `PUT`, `PATCH`, `DELETE /tools/{id}` | View, edit or delete a tool |
@@ -111,13 +111,14 @@ All paths start with `/api/v1`.
 - Laravel checks permissions on every request. The frontend only hides what a user can't do.
 - Changes need a CSRF token, passwords are hashed, and login attempts, registrations and API requests are limited.
 - Tool links must start with `http` or `https`, so a link can't run a script.
+- Changing a password signs out the person's other devices. A reset request never reveals whether an email has an account.
 - Colleagues see each other's names and roles. Only owners see email addresses.
 
 ## How AI was used
 
 The project was built with [Claude Code](https://claude.com/claude-code) as an assistant. Laravel Boost gave it guidelines for this Laravel version.
 
-**The person** set the goal, chose the direction and approved each stage: Next.js for the interface, PostgreSQL instead of SQLite, the order of work, and what to commit.
+**The person** set the goal, chose the direction and approved each stage: Next.js instead of the starter's Vue pages, PostgreSQL instead of SQLite, the order of work, and what to commit.
 
 **The AI** compared the starter project with the task, proposed a plan, wrote the code and tests, and checked the result in a real browser.
 
@@ -125,10 +126,9 @@ Running and testing the work, not just generating it, caught problems such as th
 
 - Search ignored letter case only for Latin letters on SQLite, and would have become case-sensitive on PostgreSQL. It now works for Cyrillic too, and a test covers it.
 - PostgreSQL rejects a tool address with a non-numeric ID, which could have caused a server error. It now returns "not found".
-- The first Next.js build picked up the styling setup of the older Vue app.
+- The limit on sign-ups and password resets was shared by the whole company, because Laravel sees every visitor through Next.js. It now applies to each email address.
 
 ## Known limitations
 
-- Password reset and profile editing are still in the older Vue interface at <http://localhost:8000>.
-- Emails are written to `storage/logs/laravel.log` until a mail service is set up.
+- Emails, including password reset links, are written to `storage/logs/laravel.log` until a mail service is set up.
 - Anyone who can reach the site can register, although they see nothing until they get a role.

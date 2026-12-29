@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { SubmitEvent } from "react";
 import { api } from "@/lib/api";
 import { useSubmit } from "@/lib/use-submit";
+import { AuthPage } from "./auth-page";
+import { NewPasswordFields } from "./password-fields";
 import { ErrorMessage, Field } from "./ui";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
@@ -23,11 +25,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-sm px-4 py-16">
-      <p className="mb-8 font-semibold">AI toolbox</p>
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">
-        {registering ? "Create an account" : "Sign in"}
-      </h1>
+    <AuthPage title={registering ? "Create an account" : "Sign in"}>
       <form method="post" onSubmit={handleSubmit} className="space-y-4">
         <ErrorMessage>{message}</ErrorMessage>
         {registering && (
@@ -38,29 +36,16 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         <Field id="email" label="Email" error={fieldError("email")}>
           <input id="email" name="email" type="email" className="input" autoComplete="email" required />
         </Field>
-        <Field
-          id="password"
-          label="Password"
-          hint={registering ? "At least 8 characters." : undefined}
-          error={fieldError("password")}
-        >
-          <input
-            id="password"
-            name="password"
-            type="password"
-            className="input"
-            autoComplete={registering ? "new-password" : "current-password"}
-            required
-          />
-        </Field>
-        {registering && (
-          <Field id="password_confirmation" label="Repeat password">
+        {registering ? (
+          <NewPasswordFields label="Password" error={fieldError("password")} />
+        ) : (
+          <Field id="password" label="Password" error={fieldError("password")}>
             <input
-              id="password_confirmation"
-              name="password_confirmation"
+              id="password"
+              name="password"
               type="password"
               className="input"
-              autoComplete="new-password"
+              autoComplete="current-password"
               required
             />
           </Field>
@@ -69,12 +54,19 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           {registering ? "Create account" : "Sign in"}
         </button>
       </form>
-      <p className="mt-6 text-sm text-muted">
+      {!registering && (
+        <p className="mt-6 text-sm">
+          <Link href="/forgot-password" className="text-accent underline">
+            Forgot your password?
+          </Link>
+        </p>
+      )}
+      <p className={`${registering ? "mt-6" : "mt-3"} text-sm text-muted`}>
         {registering ? "Already have an account? " : "New here? "}
         <Link href={registering ? "/login" : "/register"} className="text-accent underline">
           {registering ? "Sign in" : "Create an account"}
         </Link>
       </p>
-    </main>
+    </AuthPage>
   );
 }

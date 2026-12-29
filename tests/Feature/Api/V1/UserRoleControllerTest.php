@@ -70,14 +70,14 @@ class UserRoleControllerTest extends TestCase
 
     public function test_role_cannot_be_set_through_registration_or_profile(): void
     {
-        $this->post('/register', [
+        $this->postJson('/api/v1/registration', [
             'name' => 'Sam',
             'email' => 'sam@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
             'role' => 'owner',
         ]);
-        $this->patch('/profile', ['name' => 'Sam', 'email' => 'sam@example.com', 'role' => 'owner']);
+        $this->patchJson('/api/v1/user', ['name' => 'Sam', 'email' => 'sam@example.com', 'role' => 'owner']);
 
         $this->assertDatabaseHas('users', ['email' => 'sam@example.com', 'role' => null]);
     }
