@@ -3,7 +3,7 @@
 namespace Tests\Feature\Api\V1;
 
 use App\Models\User;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Notifications\QueuedResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -20,7 +20,7 @@ class PasswordResetLinkControllerTest extends TestCase
 
         $this->postJson('/api/v1/password-reset-link', ['email' => $user->email])->assertNoContent();
 
-        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user): bool {
+        Notification::assertSentTo($user, QueuedResetPassword::class, function (QueuedResetPassword $notification) use ($user): bool {
             $this->assertSame(
                 "https://tools.example.com/reset-password/{$notification->token}?email=sam%2Bai%40example.com",
                 $notification->toMail($user)->actionUrl,

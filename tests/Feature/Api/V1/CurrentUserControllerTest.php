@@ -72,6 +72,7 @@ class CurrentUserControllerTest extends TestCase
 
     public function test_deletes_the_account_but_keeps_shared_tools(): void
     {
+        config(['sanctum.stateful' => ['localhost:3000']]);
         $user = User::factory()->create();
         $tool = Tool::factory()->for($user, 'creator')->create();
 

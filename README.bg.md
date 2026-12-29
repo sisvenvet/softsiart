@@ -30,34 +30,58 @@
 
 - **Backend:** Laravel 13, PHP 8.5, Sanctum
 - **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS
-- **База данни:** PostgreSQL 18 в Docker
+- **База данни:** PostgreSQL 18
+- **Контейнери:** PHP, Nginx, Node.js, queue, Mailpit и PostgreSQL с Docker Compose
 
 Браузърът комуникира само с Next.js, който препраща заявките към `/api` до Laravel. Така бисквитката за вход на Laravel остава в рамките на един сайт.
 
 ## Инсталиране
 
-Нужни са PHP 8.5 с разширението `pdo_pgsql`, Composer, Node.js 24 и Docker с Compose. Порт 5432 трябва да е свободен; ако не е, задайте друг `DB_PORT` в `.env`.
+Нужен е само Docker с Compose.
+
+```sh
+cp .env.example .env
+docker compose up -d --wait --build
+docker compose exec app php artisan db:seed
+```
+
+Задайте своя парола в `DB_PASSWORD` в `.env` преди втората стъпка. Първото стартиране е по-бавно, защото инсталира и PHP и Node пакетите, създава ключа на приложението и изпълнява миграциите.
+
+| Адрес | Какво е |
+|---|---|
+| <http://localhost:3000> | Приложението |
+| <http://localhost:8025> | Mailpit, който прихваща всички имейли от приложението |
+| <http://localhost:8000> | Laravel, който пренасочва към приложението |
+
+Използвайте `localhost`, а не `127.0.0.1`, защото иначе входът няма да работи.
+
+### Контейнери
+
+| Контейнер | Предназначение |
+|---|---|
+| `frontend` | Node.js с Next.js |
+| `nginx` | Уеб сървър пред Laravel |
+| `app` | PHP-FPM с Laravel |
+| `queue` | Изпраща имейлите във фонов режим |
+| `mailpit` | Показва изпратените имейли в браузъра |
+| `postgres` | База данни |
+
+Ако някой порт е зает, задайте `APP_PORT`, `MAILPIT_PORT`, `MAILPIT_SMTP_PORT` или `DB_PORT` в `.env`. Ако промените `FRONTEND_PORT`, задайте и `FRONTEND_URL=http://localhost:PORT` и `SANCTUM_STATEFUL_DOMAINS=localhost:PORT`. Ако идентификаторът на вашия Linux потребител не е 1000, задайте `HOST_UID` и `HOST_GID`.
+
+### Без контейнери за PHP и Node
+
+Ако имате PHP 8.5 (с `pdo_pgsql`), Composer и Node.js 24, можете да стартирате Laravel и Next.js директно:
 
 ```sh
 composer install
 cp .env.example .env
 php artisan key:generate
-docker compose up -d --wait
+docker compose up -d --wait postgres mailpit
 php artisan migrate --seed
 php artisan serve
 ```
 
-Задайте своя парола в `DB_PASSWORD` в `.env` преди стъпката с `docker compose`.
-
-Във втори терминал:
-
-```sh
-cd frontend
-npm ci
-npm run dev
-```
-
-Отворете <http://localhost:3000>. Използвайте `localhost`, а не `127.0.0.1`, защото иначе входът няма да работи.
+След това изпълнете `php artisan queue:work` във втори терминал, а `npm ci` и `npm run dev` в папка `frontend/` в трети.
 
 ### Демо акаунти
 
@@ -81,8 +105,8 @@ php artisan users:assign-role user@example.com owner
 ## Тестове
 
 ```sh
-php artisan test
-cd frontend && npm run lint && npm run build
+docker compose exec app php artisan test
+docker compose exec frontend npm run lint
 ```
 
 Backend тестовете използват отделна база данни `softsiart_testing`, която Docker създава при първото си стартиране.
@@ -132,5 +156,6 @@ Backend тестовете използват отделна база данни
 
 ## Известни ограничения
 
-- Имейлите, включително линковете за нова парола, се записват в `storage/logs/laravel.log`, докато не се настрои услуга за изпращане.
+- Имейлите отиват в Mailpit, а не до истински пощи, докато не се настрои услуга за изпращане.
+- Контейнерите са за разработка. За публичен хостинг е нужна отделна production настройка с HTTPS.
 - Всеки, който има достъп до сайта, може да се регистрира, но не вижда нищо, докато не получи роля.

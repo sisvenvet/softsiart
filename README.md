@@ -28,34 +28,58 @@ An internal platform where teams share the AI tools, libraries and applications 
 
 - **Backend:** Laravel 13, PHP 8.5, Sanctum
 - **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS
-- **Database:** PostgreSQL 18 in Docker
+- **Database:** PostgreSQL 18
+- **Containers:** PHP, Nginx, Node.js, a queue worker, Mailpit and PostgreSQL with Docker Compose
 
 The browser only talks to Next.js, which passes `/api` requests on to Laravel. This keeps Laravel's login cookie on one site.
 
 ## Setup
 
-You need PHP 8.5 with the `pdo_pgsql` extension, Composer, Node.js 24 and Docker with Compose. Port 5432 must be free, or set another `DB_PORT` in `.env`.
+You only need Docker with Compose.
+
+```sh
+cp .env.example .env
+docker compose up -d --wait --build
+docker compose exec app php artisan db:seed
+```
+
+Set your own `DB_PASSWORD` in `.env` before the second step. The first start takes longer, because it also installs the PHP and Node packages, creates the app key and runs the migrations.
+
+| Address | What it is |
+|---|---|
+| <http://localhost:3000> | The app |
+| <http://localhost:8025> | Mailpit, which catches every email the app sends |
+| <http://localhost:8000> | Laravel, which sends you to the app |
+
+Use `localhost` rather than `127.0.0.1`, otherwise login won't work.
+
+### Containers
+
+| Container | Purpose |
+|---|---|
+| `frontend` | Node.js with Next.js |
+| `nginx` | Web server in front of Laravel |
+| `app` | PHP-FPM with Laravel |
+| `queue` | Sends emails in the background |
+| `mailpit` | Shows sent emails in the browser |
+| `postgres` | Database |
+
+If a port is taken, set `APP_PORT`, `MAILPIT_PORT`, `MAILPIT_SMTP_PORT` or `DB_PORT` in `.env`. If you change `FRONTEND_PORT`, also set `FRONTEND_URL=http://localhost:PORT` and `SANCTUM_STATEFUL_DOMAINS=localhost:PORT`. If your Linux user id isn't 1000, set `HOST_UID` and `HOST_GID`.
+
+### Without containers for PHP and Node
+
+With PHP 8.5 (`pdo_pgsql`), Composer and Node.js 24 installed, you can run Laravel and Next.js directly:
 
 ```sh
 composer install
 cp .env.example .env
 php artisan key:generate
-docker compose up -d --wait
+docker compose up -d --wait postgres mailpit
 php artisan migrate --seed
 php artisan serve
 ```
 
-Set your own `DB_PASSWORD` in `.env` before the `docker compose` step.
-
-In a second terminal:
-
-```sh
-cd frontend
-npm ci
-npm run dev
-```
-
-Open <http://localhost:3000>. Use `localhost` rather than `127.0.0.1`, otherwise login won't work.
+Then run `php artisan queue:work` in a second terminal, and `npm ci` and `npm run dev` in `frontend/` in a third.
 
 ### Demo accounts
 
@@ -79,8 +103,8 @@ php artisan users:assign-role user@example.com owner
 ## Tests
 
 ```sh
-php artisan test
-cd frontend && npm run lint && npm run build
+docker compose exec app php artisan test
+docker compose exec frontend npm run lint
 ```
 
 The backend tests use a separate `softsiart_testing` database, which Docker creates the first time it starts.
@@ -130,5 +154,6 @@ Running and testing the work, not just generating it, caught problems such as th
 
 ## Known limitations
 
-- Emails, including password reset links, are written to `storage/logs/laravel.log` until a mail service is set up.
+- Emails go to Mailpit, not to real inboxes, until a mail service is set up.
+- The containers are for development. Hosting the app publicly needs a production setup with HTTPS.
 - Anyone who can reach the site can register, although they see nothing until they get a role.
