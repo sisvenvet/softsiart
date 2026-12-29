@@ -79,7 +79,9 @@ class Tool extends Model
     {
         $query
             ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query
-                ->whereAny(['name', 'description'], 'like', "%{$search}%"))
+                ->where(fn (Builder $query) => $query
+                    ->whereLike('name', "%{$search}%")
+                    ->orWhereLike('description', "%{$search}%")))
             ->when($filters['type'] ?? null, fn (Builder $query, string $type) => $query
                 ->where('type', $type))
             ->when($filters['category'] ?? null, fn (Builder $query, string $slug) => $query

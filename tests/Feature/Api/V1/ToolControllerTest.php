@@ -84,6 +84,21 @@ class ToolControllerTest extends TestCase
             ->assertJsonPath('data.*.id', [$match->id]);
     }
 
+    public function test_search_ignores_letter_case_in_cyrillic(): void
+    {
+        $tool = Tool::factory()->create(['name' => 'Дизайн помощник']);
+
+        $this->actingAs($this->member())
+            ->getJson('/api/v1/tools?search='.urlencode('дизайн'))
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$tool->id]);
+    }
+
+    public function test_returns_404_when_the_tool_id_is_not_a_number(): void
+    {
+        $this->actingAs($this->member())->getJson('/api/v1/tools/abc')->assertNotFound();
+    }
+
     public function test_search_does_not_bypass_other_filters(): void
     {
         Tool::factory()->create(['description' => 'Smart autocomplete', 'type' => ToolType::Application]);
