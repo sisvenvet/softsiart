@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\TwoFactorMethod;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -51,6 +52,16 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'role' => $role,
+        ]);
+    }
+
+    /**
+     * Indicate that the user chose how to get sign-in codes.
+     */
+    public function withTwoFactor(TwoFactorMethod $method): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'two_factor_method' => $method,
         ]);
     }
 

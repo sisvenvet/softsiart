@@ -375,6 +375,53 @@ class ToolControllerTest extends TestCase
             ->assertJsonPath('data.creator', null);
     }
 
+    public function test_tool_of_a_member_waits_for_approval_and_only_they_and_owners_see_it(): void
+    {
+        $member = $this->member();
+        $id = $this->actingAs($member)
+            ->postJson('/api/v1/tools', $this->payload())
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'pending')
+            ->json('data.id');
+
+        $this->getJson('/api/v1/tools')->assertJsonPath('data.*.id', [$id]);
+        $this->actingAs(User::factory()->owner()->create())->getJson("/api/v1/tools/{$id}")->assertOk();
+        $this->actingAs($this->member());
+        $this->getJson('/api/v1/tools')->assertJsonCount(0, 'data');
+        $this->getJson("/api/v1/tools/{$id}")->assertForbidden();
+        $this->getJson("/api/v1/tools/{$id}/recommendations")->assertForbidden();
+        $this->putJson("/api/v1/tools/{$id}/recommendation", ['roles' => ['qa']])->assertForbidden();
+    }
+
+    public function test_tool_of_an_owner_is_approved_at_once(): void
+    {
+        $this->actingAs(User::factory()->owner()->create())
+            ->postJson('/api/v1/tools', $this->payload())
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'approved');
+    }
+
+    public function test_status_cannot_be_set_when_sharing_or_editing(): void
+    {
+        $id = $this->actingAs($this->member())
+            ->postJson('/api/v1/tools', $this->payload(['status' => 'approved']))
+            ->assertJsonPath('data.status', 'pending')
+            ->json('data.id');
+
+        $this->patchJson("/api/v1/tools/{$id}", ['status' => 'approved'])->assertJsonPath('data.status', 'pending');
+    }
+
+    public function test_rejected_tool_is_reviewed_again_after_its_creator_changes_it(): void
+    {
+        $member = $this->member();
+        $tool = Tool::factory()->rejected()->for($member, 'creator')->create();
+
+        $this->actingAs($member)
+            ->patchJson("/api/v1/tools/{$tool->id}", ['name' => 'Improved'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'pending');
+    }
+
     private function member(): User
     {
         return User::factory()->withRole(UserRole::Backend)->create();

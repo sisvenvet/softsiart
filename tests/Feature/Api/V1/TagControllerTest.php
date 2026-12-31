@@ -17,6 +17,7 @@ class TagControllerTest extends TestCase
     {
         Tool::factory()->hasAttached(Tag::factory()->count(2)->sequence(['name' => 'testing'], ['name' => 'chat']))->create();
         Tag::factory()->create(['name' => 'unused']);
+        Tool::factory()->pending()->hasAttached(Tag::factory()->create(['name' => 'awaiting approval']))->create();
 
         $this->actingAs(User::factory()->withRole(UserRole::Qa)->create())
             ->getJson('/api/v1/tags')

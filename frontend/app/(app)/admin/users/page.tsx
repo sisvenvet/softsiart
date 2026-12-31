@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { People } from "@/components/people";
-import { OwnerOnly } from "@/components/owner-only";
 
 export const metadata: Metadata = { title: "People" };
 
@@ -8,9 +7,5 @@ export const metadata: Metadata = { title: "People" };
 export const instant = false;
 
 export default function Page() {
-  return (
-    <OwnerOnly>
-      <People />
-    </OwnerOnly>
-  );
+  return <People />;
 }

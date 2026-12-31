@@ -4,7 +4,8 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Http\Resources\UserResource;
+use App\Services\TwoFactorCode;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -12,15 +13,13 @@ use Illuminate\Support\Facades\Auth;
 class SessionController extends Controller
 {
     /**
-     * Sign in.
+     * Check the password and ask for a code, which finishes signing in.
      */
-    public function store(LoginRequest $request): UserResource
+    public function store(LoginRequest $request, TwoFactorCode $twoFactorCode): JsonResponse
     {
-        $request->authenticate();
+        $method = $twoFactorCode->send($request->session(), $request->authenticate());
 
-        $request->session()->regenerate();
-
-        return new UserResource($request->user());
+        return response()->json(['two_factor' => $method->value], 202);
     }
 
     /**

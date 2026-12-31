@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Services\CatalogCache;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -12,11 +13,13 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed the application's database.
      */
-    public function run(): void
+    public function run(CatalogCache $catalogCache): void
     {
         $this->call([
             CategorySeeder::class,
             DemoSeeder::class,
         ]);
+
+        $catalogCache->forget();
     }
 }

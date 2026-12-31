@@ -69,6 +69,10 @@
     @apply bg-warm text-warm-dark;
   }
 
+  .chip-danger {
+    @apply bg-danger-soft text-danger;
+  }
+
   .toast {
     @apply motion-safe:transition motion-safe:duration-200 motion-safe:starting:translate-y-2 motion-safe:starting:opacity-0;
   }

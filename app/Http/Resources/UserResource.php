@@ -24,6 +24,7 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'role' => $this->role?->value,
             'role_label' => $this->role?->label(),
+            'two_factor' => $this->twoFactorMethod()->value,
         ];
     }
 }

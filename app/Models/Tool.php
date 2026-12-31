@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ToolDifficulty;
+use App\Enums\ToolStatus;
 use App\Enums\ToolType;
 use App\Enums\UserRole;
 use Database\Factories\ToolFactory;
@@ -30,6 +31,7 @@ class Tool extends Model
     {
         return [
             'type' => ToolType::class,
+            'status' => ToolStatus::class,
             'difficulty' => ToolDifficulty::class,
         ];
     }
@@ -114,8 +116,21 @@ class Tool extends Model
     }
 
     /**
+     * Leave out tools that are not approved, except the person's own.
+     *
      * @param  Builder<Tool>  $query
-     * @param  array{search?: string|null, type?: string|null, category?: string|null, role?: string|null, tag?: string|null, recommended_for?: string|null}  $filters
+     */
+    #[Scope]
+    protected function listedFor(Builder $query, User $user): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->where('status', ToolStatus::Approved)
+            ->orWhereBelongsTo($user, 'creator'));
+    }
+
+    /**
+     * @param  Builder<Tool>  $query
+     * @param  array{search?: string|null, status?: string|null, type?: string|null, category?: string|null, role?: string|null, tag?: string|null, recommended_for?: string|null}  $filters
      */
     #[Scope]
     protected function filter(Builder $query, array $filters): void
@@ -125,6 +140,8 @@ class Tool extends Model
                 ->where(fn (Builder $query) => $query
                     ->whereLike('name', "%{$search}%")
                     ->orWhereLike('description', "%{$search}%")))
+            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query
+                ->where('status', $status))
             ->when($filters['type'] ?? null, fn (Builder $query, string $type) => $query
                 ->where('type', $type))
             ->when($filters['category'] ?? null, fn (Builder $query, string $slug) => $query

@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { TOOL_TYPES, type Tool } from "@/lib/types";
+import { StatusChip } from "./tool-status";
 
 export function ToolGrid({ tools }: { tools: Tool[] }) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {tools.map((tool) => (
         <li key={tool.id} className="panel relative flex min-w-0 flex-col hover:border-accent hover:shadow-md motion-safe:transition-shadow">
-          <p className="mb-1 text-xs font-medium text-muted">{TOOL_TYPES[tool.type]}</p>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-muted">{TOOL_TYPES[tool.type]}</p>
+            {tool.status !== "approved" && <StatusChip status={tool.status} />}
+          </div>
           <h3 className="text-lg font-semibold break-words">
             <Link href={`/tools/${tool.id}`} className="after:absolute after:inset-0">
               {tool.name}

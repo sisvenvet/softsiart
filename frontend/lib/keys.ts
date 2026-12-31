@@ -1,4 +1,7 @@
-/** Matches every cached tool list, tool and recommendation list. */
-export const isToolKey = (key: unknown) => typeof key === "string" && key.startsWith("/tools");
+const startsWith = (key: unknown, ...prefixes: string[]) =>
+  typeof key === "string" && prefixes.some((prefix) => key.startsWith(prefix));
 
-export const isToolListKey = (key: unknown) => typeof key === "string" && key.startsWith("/tools?");
+/** Matches every cached tool list, tool and recommendation list, also in the admin panel. */
+export const isToolKey = (key: unknown) => startsWith(key, "/tools", "/admin/tools");
+
+export const isToolListKey = (key: unknown) => startsWith(key, "/tools?", "/admin/tools?");

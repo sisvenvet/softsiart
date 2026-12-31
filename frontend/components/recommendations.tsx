@@ -6,7 +6,6 @@ import { api } from "@/lib/api";
 import { isToolKey } from "@/lib/keys";
 import { ROLES, type Page, type Recommendation, type Role, type Tool } from "@/lib/types";
 import { useSubmit } from "@/lib/use-submit";
-import { useMember } from "./app-shell";
 import { useFeedback } from "./feedback";
 import { CheckboxGroup, ErrorMessage, Field, Loading, Pager } from "./ui";
 
@@ -49,7 +48,6 @@ export function Recommendations({ tool }: { tool: Tool }) {
 }
 
 function RecommendForm({ tool }: { tool: Tool }) {
-  const { role } = useMember();
   const { mutate } = useSWRConfig();
   const { busy, submit, fieldError, message } = useSubmit();
   const { toast } = useFeedback();
@@ -83,7 +81,7 @@ function RecommendForm({ tool }: { tool: Tool }) {
         legend={mine ? "You recommend this for" : "Recommend this for"}
         name="roles"
         options={roleOptions}
-        selected={mine?.roles ?? [role]}
+        selected={mine?.roles ?? []}
         error={fieldError("roles")}
       />
       <Field id="note" label="Why? (optional)" error={fieldError("note")}>

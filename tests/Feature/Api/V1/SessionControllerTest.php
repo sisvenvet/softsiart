@@ -10,15 +10,15 @@ class SessionControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_valid_credentials_sign_in_and_return_the_user(): void
+    public function test_valid_credentials_ask_for_a_code_without_signing_in(): void
     {
         $user = User::factory()->create();
 
         $this->postJson('/api/v1/session', ['email' => $user->email, 'password' => 'password'])
-            ->assertOk()
-            ->assertJsonPath('data.id', $user->id);
+            ->assertAccepted()
+            ->assertExactJson(['two_factor' => 'email']);
 
-        $this->assertAuthenticatedAs($user);
+        $this->assertGuest('web');
     }
 
     public function test_returns_422_for_a_wrong_password(): void

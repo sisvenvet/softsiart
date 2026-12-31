@@ -1,17 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import useSWR from "swr";
 import { ROLES, TOOL_TYPES, type Category, type Item, type Page, type Tag, type Tool, type ToolRole } from "@/lib/types";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import { ToolGrid } from "./tool-card";
 import { ShareToolButton } from "./tool-dialog";
 import { ErrorMessage, Loading, PageTitle, Pager } from "./ui";
 
 export function ToolList() {
-  const router = useRouter();
-  const params = useSearchParams();
+  const { params, change } = useUrlFilters("/tools");
   const query = params.toString();
   const { data, error } = useSWR<Page<Tool>, Error>(`/tools?${query}`, { keepPreviousData: true });
   const { data: categories } = useSWR<Item<Category[]>>("/categories");
@@ -19,14 +18,6 @@ export function ToolList() {
   const { data: tags } = useSWR<Item<Tag[]>>("/tags");
 
   const [showFilters, setShowFilters] = useState(false);
-
-  function change(name: string, value: string) {
-    const next = new URLSearchParams(params);
-    if (value) next.set(name, value);
-    else next.delete(name);
-    if (name !== "page") next.delete("page");
-    router.push(`/tools?${next}`);
-  }
 
   const filters = [
     {

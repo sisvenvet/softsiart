@@ -10,6 +10,7 @@ import { useUser } from "./app-shell";
 import { useFeedback } from "./feedback";
 import { NewPasswordFields } from "./password-fields";
 import { PasswordInput } from "./password-input";
+import { TwoFactorSettings } from "./two-factor-settings";
 import { Avatar, ErrorMessage, Field, PageTitle } from "./ui";
 
 export function Profile() {
@@ -29,6 +30,7 @@ export function Profile() {
         </section>
         <DetailsForm />
         <PasswordForm />
+        <TwoFactorSection />
         <DeleteAccountForm />
       </div>
     </>
@@ -122,7 +124,7 @@ function PasswordForm() {
   }
 
   return (
-    <Section title="Password" className="lg:row-span-2">
+    <Section title="Password" className="lg:row-span-3">
       <form onSubmit={handleSubmit} className="space-y-4">
         <ErrorMessage>{message}</ErrorMessage>
         <Field id="current_password" label="Current password" error={fieldError("current_password")}>
@@ -138,6 +140,14 @@ function PasswordForm() {
           Change password
         </button>
       </form>
+    </Section>
+  );
+}
+
+function TwoFactorSection() {
+  return (
+    <Section title="Two-factor authentication">
+      <TwoFactorSettings />
     </Section>
   );
 }

@@ -13,6 +13,7 @@ import { recommendationSummary } from "./tool-card";
 import { EditToolButton } from "./tool-dialog";
 import { ToolForm } from "./tool-form";
 import { ToolImages } from "./tool-images";
+import { ReviewButtons, StatusChip } from "./tool-status";
 import { ErrorMessage, Loading, PageTitle } from "./ui";
 
 function useTool() {
@@ -71,6 +72,19 @@ export function ToolDetails() {
       >
         {tool.name}
       </PageTitle>
+      {tool.status !== "approved" && (
+        <div className="panel mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <StatusChip status={tool.status} />
+            <p>
+              {tool.status === "pending"
+                ? "Colleagues will see this tool once an owner approves it."
+                : "An owner rejected this tool. Its creator can edit it to have it reviewed again."}
+            </p>
+          </div>
+          <ReviewButtons tool={tool} />
+        </div>
+      )}
       <div className="grid items-start gap-8 lg:grid-cols-[3fr_2fr]">
         <div className="min-w-0 space-y-6">
           <p className="text-sm text-muted">
@@ -151,11 +165,13 @@ export function ToolDetails() {
             </section>
           )}
         </div>
-        <section className="min-w-0">
-          <h2 className="text-lg font-semibold">Recommendations</h2>
-          <p className="mb-4 text-sm text-muted">{recommendationSummary(tool)}</p>
-          <Recommendations tool={tool} />
-        </section>
+        {tool.status === "approved" && (
+          <section className="min-w-0">
+            <h2 className="text-lg font-semibold">Recommendations</h2>
+            <p className="mb-4 text-sm text-muted">{recommendationSummary(tool)}</p>
+            <Recommendations tool={tool} />
+          </section>
+        )}
       </div>
     </>
   );

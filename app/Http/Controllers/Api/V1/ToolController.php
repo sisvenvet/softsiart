@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\ActivityAction;
+use App\Enums\ToolStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\ToolIndexRequest;
 use App\Http\Requests\Api\V1\ToolRequest;
 use App\Http\Resources\ToolResource;
+use App\Models\Activity;
 use App\Models\Tool;
 use App\Models\User;
+use App\Services\CatalogCache;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -21,6 +25,8 @@ use Illuminate\Support\Facades\Storage;
 
 class ToolController extends Controller
 {
+    public function __construct(private CatalogCache $catalogCache) {}
+
     /**
      * List tools, optionally searched, filtered and sorted.
      */
@@ -31,6 +37,7 @@ class ToolController extends Controller
         $tools = Tool::query()
             ->with($this->relationsFor($user))
             ->withCount($this->countsFor($user))
+            ->listedFor($user)
             ->filter($request->validated());
 
         match ($request->validated('sort')) {
@@ -48,18 +55,23 @@ class ToolController extends Controller
     }
 
     /**
-     * Share a new tool.
+     * Share a new tool. Other people see it once an owner approves it.
      */
     public function store(ToolRequest $request): ToolResource
     {
         $tool = DB::transaction(function () use ($request): Tool {
-            $tool = $request->user()->tools()->create($request->safe()->except(['category_ids', 'role_ids', 'tags']));
+            $user = $request->user();
+            $tool = $user->tools()->make($request->safe()->except(['category_ids', 'role_ids', 'tags']));
+            $tool->status = $user->isOwner() ? ToolStatus::Approved : ToolStatus::Pending;
+            $tool->save();
             $tool->categories()->sync($request->validated('category_ids'));
             $tool->roles()->sync($request->validated('role_ids', []));
             $tool->syncTags($request->validated('tags', []));
+            Activity::record($user, ActivityAction::ToolCreated, $tool->name, $tool);
 
             return $tool;
         });
+        $this->catalogCache->forget();
 
         return $this->toolResource($tool, $request->user());
     }
@@ -75,12 +87,18 @@ class ToolController extends Controller
     }
 
     /**
-     * Update a tool.
+     * Update a tool. When its creator changes a rejected tool, it is reviewed again.
      */
     public function update(ToolRequest $request, Tool $tool): ToolResource
     {
         DB::transaction(function () use ($request, $tool): void {
-            $tool->update($request->safe()->except(['category_ids', 'role_ids', 'tags']));
+            $tool->fill($request->safe()->except(['category_ids', 'role_ids', 'tags']));
+
+            if ($tool->status === ToolStatus::Rejected && ! $request->user()->isOwner()) {
+                $tool->status = ToolStatus::Pending;
+            }
+
+            $tool->save();
 
             if ($request->has('category_ids')) {
                 $tool->categories()->sync($request->validated('category_ids'));
@@ -93,7 +111,10 @@ class ToolController extends Controller
             if ($request->has('tags')) {
                 $tool->syncTags($request->validated('tags'));
             }
+
+            Activity::record($request->user(), ActivityAction::ToolUpdated, $tool->name, $tool);
         });
+        $this->catalogCache->forget();
 
         return $this->toolResource($tool, $request->user());
     }
@@ -101,11 +122,15 @@ class ToolController extends Controller
     /**
      * Delete a tool.
      */
-    public function destroy(Tool $tool): Response
+    public function destroy(Request $request, Tool $tool): Response
     {
         Gate::authorize('delete', $tool);
 
-        $tool->delete();
+        DB::transaction(function () use ($request, $tool): void {
+            $tool->delete();
+            Activity::record($request->user(), ActivityAction::ToolDeleted, $tool->name);
+        });
+        $this->catalogCache->forget();
         Storage::deleteDirectory($tool->imageDirectory());
 
         return response()->noContent();

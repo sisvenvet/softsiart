@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\ToolStatus;
 use App\Models\Tool;
 use App\Models\User;
 
@@ -12,9 +13,12 @@ class ToolPolicy
         return $user->isMember();
     }
 
+    /**
+     * Until a tool is approved, only its creator and owners see it.
+     */
     public function view(User $user, Tool $tool): bool
     {
-        return $user->isMember();
+        return $user->isMember() && ($tool->status === ToolStatus::Approved || $this->update($user, $tool));
     }
 
     public function create(User $user): bool
@@ -24,7 +28,12 @@ class ToolPolicy
 
     public function recommend(User $user, Tool $tool): bool
     {
-        return $user->isMember();
+        return $user->isMember() && $tool->status === ToolStatus::Approved;
+    }
+
+    public function review(User $user, Tool $tool): bool
+    {
+        return $user->isOwner();
     }
 
     public function update(User $user, Tool $tool): bool

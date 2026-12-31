@@ -134,10 +134,7 @@ function Header({ user }: { user: User }) {
         ]
       : []),
     ...(user.role === "owner"
-      ? [
-          { href: "/admin/users", label: "People" },
-          { href: "/admin/categories", label: "Categories" },
-        ]
+      ? [{ href: "/admin", label: "Admin" }]
       : []),
   ];
 

@@ -23,6 +23,7 @@ class ToolResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'type' => $this->type->value,
+            'status' => $this->status->value,
             'url' => $this->url,
             'description' => $this->description,
             'how_to_use' => $this->how_to_use,
@@ -56,6 +57,7 @@ class ToolResource extends JsonResource
             'can' => [
                 'update' => $request->user()->can('update', $this->resource),
                 'delete' => $request->user()->can('delete', $this->resource),
+                'review' => $request->user()->can('review', $this->resource),
             ],
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

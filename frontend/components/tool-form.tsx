@@ -75,7 +75,14 @@ export function ToolForm({
         setCategoryIds([]);
       }
       await mutate((key) => key === "/tags" || isToolKey(key));
-      toast(tool ? "Changes saved." : `${saved.data.name} is now shared.`);
+      const waiting = saved.data.status === "pending" && tool?.status !== "pending";
+      toast(
+        waiting
+          ? `${saved.data.name} was sent to an owner for approval.`
+          : tool
+            ? "Changes saved."
+            : `${saved.data.name} is now shared.`,
+      );
       if (dialog) dialog.onSaved(saved.data);
       else router.push(`/tools/${saved.data.id}`);
     });

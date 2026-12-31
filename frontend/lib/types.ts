@@ -21,15 +21,32 @@ export const DIFFICULTIES = {
   advanced: "Advanced",
 } as const;
 
+export const TOOL_STATUSES = {
+  pending: "Pending",
+  approved: "Approved",
+  rejected: "Rejected",
+} as const;
+
 export type Role = keyof typeof ROLES;
+export type ToolStatus = keyof typeof TOOL_STATUSES;
 export type ToolType = keyof typeof TOOL_TYPES;
 export type Difficulty = keyof typeof DIFFICULTIES;
+
+export const TWO_FACTOR_METHODS = {
+  email: "Email",
+  app: "Google Authenticator",
+  telegram: "Telegram",
+} as const;
+
+export type TwoFactorMethod = keyof typeof TWO_FACTOR_METHODS;
 
 export type User = {
   id: number;
   name: string;
   email: string;
   role: Role | null;
+  /** How this person gets sign-in codes. */
+  two_factor: TwoFactorMethod;
 };
 
 export type Person = { id: number; name: string; role: Role | null };
@@ -60,6 +77,8 @@ export type Tool = {
   id: number;
   name: string;
   type: ToolType;
+  /** Until a tool is approved, only its creator and owners see it. */
+  status: ToolStatus;
   url: string;
   description: string;
   how_to_use: string | null;
@@ -79,7 +98,27 @@ export type Tool = {
   recommendations_count: number;
   recommended_for_my_role_count: number;
   my_recommendation: Recommendation | null;
-  can: { update: boolean; delete: boolean };
+  can: { update: boolean; delete: boolean; review: boolean };
+  created_at: string;
+};
+
+export type Activity = {
+  id: number;
+  action:
+    | "tool_created"
+    | "tool_updated"
+    | "tool_deleted"
+    | "tool_approved"
+    | "tool_rejected"
+    | "category_created"
+    | "category_renamed"
+    | "category_deleted"
+    | "role_changed";
+  subject: string;
+  details: string | null;
+  /** Missing when the tool was deleted. */
+  tool_id: number | null;
+  user: Person | null;
   created_at: string;
 };
 

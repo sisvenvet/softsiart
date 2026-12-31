@@ -22,6 +22,7 @@ export const ROLE_ACTIONS: Record<Role, RoleAction[]> = {
   product_manager: [inCategory("research", "Research tools"), inCategory("planning", "Planning tools")],
   data_scientist: [inCategory("research", "Research tools"), inCategory("coding", "Coding tools")],
   owner: [
+    { label: "Review tools", href: "/admin?status=pending" },
     { label: "Manage people and roles", href: "/admin/users" },
     { label: "Manage categories", href: "/admin/categories" },
   ],

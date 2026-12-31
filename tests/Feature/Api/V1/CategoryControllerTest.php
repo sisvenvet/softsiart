@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Tool;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class CategoryControllerTest extends TestCase
@@ -23,6 +24,19 @@ class CategoryControllerTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.*.name', ['Coding', 'Testing'])
             ->assertJsonPath('data.*.tools_count', [2, 0]);
+    }
+
+    public function test_list_is_cached_until_a_category_changes(): void
+    {
+        $category = Category::factory()->create(['name' => 'Coding']);
+        $this->actingAs(User::factory()->owner()->create())->getJson('/api/v1/categories')->assertOk();
+
+        DB::enableQueryLog();
+        $this->getJson('/api/v1/categories')->assertJsonPath('data.*.name', ['Coding']);
+        $this->assertSame([], DB::getQueryLog());
+
+        $this->putJson("/api/v1/categories/{$category->id}", ['name' => 'Testing'])->assertOk();
+        $this->getJson('/api/v1/categories')->assertJsonPath('data.*.name', ['Testing']);
     }
 
     public function test_returns_403_when_user_without_a_role_lists_categories(): void

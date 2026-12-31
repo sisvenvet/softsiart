@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ToolStatus;
 use App\Enums\ToolType;
 use App\Enums\UserRole;
 use App\Models\Category;
@@ -60,6 +61,13 @@ class DemoSeeder extends Seeder
             'description' => 'Lets an AI assistant control a browser, which helps with exploring and testing web pages.',
         ]);
 
+        $this->createTool('designer@example.com', ['design'], ['designer'], [
+            'name' => 'Penpot',
+            'type' => ToolType::Application,
+            'url' => 'https://penpot.app',
+            'description' => 'Open source design and prototyping in the browser.',
+        ], ToolStatus::Pending);
+
         $this->recommend('backend@example.com', 'https://claude.com/claude-code', [UserRole::Backend, UserRole::Frontend], 'Great for understanding unfamiliar code.');
         $this->recommend('frontend@example.com', 'https://claude.com/claude-code', [UserRole::Frontend], 'Speeds up building components.');
         $this->recommend('backend@example.com', 'https://github.com/laravel/boost', [UserRole::Backend], 'Keeps suggestions in line with our Laravel version.');
@@ -82,13 +90,15 @@ class DemoSeeder extends Seeder
      * @param  list<string>  $roleSlugs
      * @param  array<string, mixed>  $attributes
      */
-    private function createTool(string $email, array $categorySlugs, array $roleSlugs, array $attributes): void
+    private function createTool(string $email, array $categorySlugs, array $roleSlugs, array $attributes, ToolStatus $status = ToolStatus::Approved): void
     {
         if (Tool::where('url', $attributes['url'])->exists()) {
             return;
         }
 
-        $tool = User::where('email', $email)->firstOrFail()->tools()->create($attributes);
+        $tool = User::where('email', $email)->firstOrFail()->tools()->make($attributes);
+        $tool->status = $status;
+        $tool->save();
         $tool->categories()->sync(Category::whereIn('slug', $categorySlugs)->pluck('id'));
         $tool->roles()->sync(Role::whereIn('slug', $roleSlugs)->pluck('id'));
     }

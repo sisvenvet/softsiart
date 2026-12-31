@@ -24,6 +24,7 @@ class CurrentUserControllerTest extends TestCase
                 'email' => $user->email,
                 'role' => null,
                 'role_label' => null,
+                'two_factor' => 'email',
             ]]);
     }
 
@@ -77,7 +78,8 @@ class CurrentUserControllerTest extends TestCase
         $tool = Tool::factory()->for($user, 'creator')->create();
 
         // Deleting ends the session, so the request has to come from the frontend's address.
-        $this->actingAs($user, 'web')
+        $this->withSession(['two_factor.passed' => $user->id])
+            ->actingAs($user, 'web')
             ->withHeader('Origin', 'http://localhost:3000')
             ->deleteJson('/api/v1/user', ['password' => 'password'])
             ->assertNoContent();

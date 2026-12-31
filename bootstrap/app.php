@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureTwoFactorPassed;
+use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,6 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(fn (): string => config('app.frontend_url').'/login');
+
+        $middleware->alias([
+            'role' => EnsureUserHasRole::class,
+            'two-factor' => EnsureTwoFactorPassed::class,
+        ]);
 
         $middleware->statefulApi();
         $middleware->throttleApi();

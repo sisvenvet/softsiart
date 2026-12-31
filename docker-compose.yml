@@ -9,6 +9,9 @@ x-php: &php
     DB_PORT: 5432
     MAIL_HOST: mailpit
     MAIL_PORT: 1025
+    CACHE_STORE: redis
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
   volumes:
     - .:/var/www/html
     - ./docker/php/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini:ro
@@ -57,6 +60,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
       interval: 5s
@@ -70,6 +75,19 @@ services:
     depends_on:
       app:
         condition: service_healthy
+
+  # Only a cache, so nothing is written to disk.
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: redis-server --save "" --appendonly no
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   mailpit:
     image: axllent/mailpit:v1.30
