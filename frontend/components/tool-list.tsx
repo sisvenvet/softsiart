@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 import useSWR from "swr";
-import { ROLES, TOOL_TYPES, type Category, type Item, type Page, type Tool } from "@/lib/types";
+import { ROLES, TOOL_TYPES, type Category, type Item, type Page, type Tag, type Tool, type ToolRole } from "@/lib/types";
 import { ToolGrid } from "./tool-card";
+import { ShareToolButton } from "./tool-dialog";
 import { ErrorMessage, Loading, PageTitle, Pager } from "./ui";
 
 export function ToolList() {
@@ -13,6 +15,10 @@ export function ToolList() {
   const query = params.toString();
   const { data, error } = useSWR<Page<Tool>, Error>(`/tools?${query}`, { keepPreviousData: true });
   const { data: categories } = useSWR<Item<Category[]>>("/categories");
+  const { data: roles } = useSWR<Item<ToolRole[]>>("/roles");
+  const { data: tags } = useSWR<Item<Tag[]>>("/tags");
+
+  const [showFilters, setShowFilters] = useState(false);
 
   function change(name: string, value: string) {
     const next = new URLSearchParams(params);
@@ -36,6 +42,18 @@ export function ToolList() {
       options: categories?.data.map(({ slug, name }) => [slug, name]) ?? [],
     },
     {
+      name: "role",
+      label: "For role",
+      all: "All roles",
+      options: roles?.data.map(({ slug, name }) => [slug, name]) ?? [],
+    },
+    {
+      name: "tag",
+      label: "Tag",
+      all: "All tags",
+      options: tags?.data.map(({ name }) => [name, name]) ?? [],
+    },
+    {
       name: "recommended_for",
       label: "Recommended for",
       all: "Everyone",
@@ -52,21 +70,18 @@ export function ToolList() {
     },
   ];
 
+  const active = filters.filter(({ name }) => params.get(name)).length;
+
   return (
     <>
       <PageTitle
-        action={
-          <Link href="/tools/new" className="btn btn-primary">
-            Share a tool
-          </Link>
-        }
+        action={<ShareToolButton />}
       >
         All tools
       </PageTitle>
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="panel mb-6 space-y-3">
         <form
           role="search"
-          className="sm:col-span-2"
           onSubmit={(event) => {
             event.preventDefault();
             change("search", String(new FormData(event.currentTarget).get("search")).trim());
@@ -88,26 +103,42 @@ export function ToolList() {
             <button className="btn">Search</button>
           </div>
         </form>
-        {filters.map(({ name, label, all, options }) => (
-          <div key={name}>
-            <label htmlFor={name} className="mb-1 block text-sm font-medium">
-              {label}
-            </label>
-            <select
-              id={name}
-              className="input"
-              value={params.get(name) ?? ""}
-              onChange={(event) => change(name, event.target.value)}
-            >
-              <option value="">{all}</option>
-              {options.map(([value, text]) => (
-                <option key={value} value={value}>
-                  {text}
-                </option>
-              ))}
-            </select>
-          </div>
-        ))}
+        {/* Six filters would push the tools off a phone screen, so they start closed there. */}
+        <button
+          type="button"
+          className="btn w-full sm:hidden"
+          aria-expanded={showFilters}
+          aria-controls="filters"
+          onClick={() => setShowFilters(!showFilters)}
+        >
+          {showFilters ? "Hide filters" : "Filter and sort"}
+          {active > 0 && ` (${active})`}
+        </button>
+        <div
+          id="filters"
+          className={`gap-3 sm:grid sm:grid-cols-3 lg:grid-cols-6 ${showFilters ? "grid" : "hidden"}`}
+        >
+          {filters.map(({ name, label, all, options }) => (
+            <div key={name}>
+              <label htmlFor={`filter-${name}`} className="mb-1 block text-sm font-medium">
+                {label}
+              </label>
+              <select
+                id={`filter-${name}`}
+                className="input"
+                value={params.get(name) ?? ""}
+                onChange={(event) => change(name, event.target.value)}
+              >
+                <option value="">{all}</option>
+                {options.map(([value, text]) => (
+                  <option key={value} value={value}>
+                    {text}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
       </div>
       {error ? (
         <ErrorMessage>{error.message}</ErrorMessage>
@@ -124,9 +155,16 @@ export function ToolList() {
         </p>
       ) : (
         <>
-          <p role="status" className="mb-4 text-sm text-muted">
-            {data.meta.total} {data.meta.total === 1 ? "tool" : "tools"}
-          </p>
+          <div className="mb-4 flex items-center justify-between gap-4 text-sm">
+            <p role="status" className="text-muted">
+              {data.meta.total} {data.meta.total === 1 ? "tool" : "tools"}
+            </p>
+            {(active > 0 || params.get("search")) && (
+              <Link href="/tools" className="text-accent underline">
+                Clear filters
+              </Link>
+            )}
+          </div>
           <ToolGrid tools={data.data} />
           <Pager
             page={data.meta.current_page}

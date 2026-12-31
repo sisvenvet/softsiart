@@ -6,6 +6,7 @@ import { ROLE_ACTIONS } from "@/lib/role-home";
 import { ROLES, type Category, type Item, type Page, type Tool } from "@/lib/types";
 import { useMember } from "./app-shell";
 import { ToolGrid } from "./tool-card";
+import { ShareToolButton } from "./tool-dialog";
 import { ErrorMessage, Loading } from "./ui";
 
 export function Dashboard() {
@@ -32,8 +33,8 @@ function Welcome() {
   );
 
   return (
-    <section className="mb-10">
-      <h1 className="text-2xl font-semibold tracking-tight break-words">Welcome, {name}!</h1>
+    <section className="mb-10 rounded-lg bg-accent-soft p-5 sm:p-8">
+      <h1 className="text-2xl font-semibold tracking-tight break-words sm:text-3xl">Welcome, {name}!</h1>
       <p className="mt-2 max-w-2xl">
         Your role is <strong className="font-semibold">{ROLES[role]}</strong>.{" "}
         {role === "owner"
@@ -41,9 +42,7 @@ function Welcome() {
           : "You can share and recommend tools, and edit the ones you shared."}
       </p>
       <nav aria-label="Quick actions" className="mt-6 flex flex-wrap gap-3">
-        <Link href="/tools/new" className="btn btn-primary">
-          Share a tool
-        </Link>
+        <ShareToolButton />
         {actions.map(({ label, href }) => (
           <Link key={href} href={href} className="btn">
             {label}
@@ -69,7 +68,7 @@ function ToolSection({ title, query, empty }: { title: string; query: string; em
         data.data.length > 0 ? (
           <ToolGrid tools={data.data} />
         ) : (
-          <p className="text-muted">{empty}</p>
+          <p className="rounded-lg border border-dashed border-field p-6 text-muted">{empty}</p>
         )
       ) : error ? (
         <ErrorMessage>{error.message}</ErrorMessage>

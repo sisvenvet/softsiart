@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ToolDifficulty;
 use App\Enums\ToolType;
 use App\Enums\UserRole;
 use Database\Factories\ToolFactory;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'type', 'url', 'description', 'how_to_use'])]
+#[Fillable(['name', 'type', 'url', 'description', 'how_to_use', 'documentation_url', 'documentation', 'examples', 'video_url', 'difficulty'])]
 class Tool extends Model
 {
     /** @use HasFactory<ToolFactory> */
@@ -29,6 +30,7 @@ class Tool extends Model
     {
         return [
             'type' => ToolType::class,
+            'difficulty' => ToolDifficulty::class,
         ];
     }
 
@@ -46,6 +48,47 @@ class Tool extends Model
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(Category::class)->orderBy('name');
+    }
+
+    /**
+     * The roles this tool is meant for, chosen by the person who shares it.
+     *
+     * @return BelongsToMany<Role, $this>
+     */
+    public function roles(): BelongsToMany
+    {
+        return $this->belongsToMany(Role::class)->orderBy('name');
+    }
+
+    /**
+     * @return BelongsToMany<Tag, $this>
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class)->orderBy('name');
+    }
+
+    /**
+     * @return HasMany<ToolImage, $this>
+     */
+    public function images(): HasMany
+    {
+        return $this->hasMany(ToolImage::class)->orderBy('id');
+    }
+
+    public function imageDirectory(): string
+    {
+        return "tools/{$this->id}";
+    }
+
+    /**
+     * Replace the tags, creating the ones that don't exist yet.
+     *
+     * @param  list<string>  $names
+     */
+    public function syncTags(array $names): void
+    {
+        $this->tags()->sync(array_map(fn (string $name): int => Tag::firstOrCreate(['name' => $name])->id, $names));
     }
 
     /**
@@ -72,7 +115,7 @@ class Tool extends Model
 
     /**
      * @param  Builder<Tool>  $query
-     * @param  array{search?: string|null, type?: string|null, category?: string|null, recommended_for?: string|null}  $filters
+     * @param  array{search?: string|null, type?: string|null, category?: string|null, role?: string|null, tag?: string|null, recommended_for?: string|null}  $filters
      */
     #[Scope]
     protected function filter(Builder $query, array $filters): void
@@ -86,6 +129,10 @@ class Tool extends Model
                 ->where('type', $type))
             ->when($filters['category'] ?? null, fn (Builder $query, string $slug) => $query
                 ->whereHas('categories', fn (Builder $query) => $query->where('slug', $slug)))
+            ->when($filters['role'] ?? null, fn (Builder $query, string $slug) => $query
+                ->whereHas('roles', fn (Builder $query) => $query->where('slug', $slug)))
+            ->when($filters['tag'] ?? null, fn (Builder $query, string $name) => $query
+                ->whereHas('tags', fn (Builder $query) => $query->where('name', $name)))
             ->when($filters['recommended_for'] ?? null, fn (Builder $query, string $role) => $query
                 ->whereHas('recommendations', fn (Builder $query) => $query->forRole(UserRole::from($role))));
     }

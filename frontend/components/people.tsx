@@ -3,9 +3,10 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { api } from "@/lib/api";
-import { ROLES, type Page, type User } from "@/lib/types";
+import { ROLES, type Page, type Role, type User } from "@/lib/types";
 import { useSubmit } from "@/lib/use-submit";
 import { useMember } from "./app-shell";
+import { useFeedback } from "./feedback";
 import { ErrorMessage, Loading, PageTitle, Pager } from "./ui";
 
 export function People() {
@@ -40,11 +41,13 @@ export function People() {
 function PersonRow({ user, onChanged }: { user: User; onChanged: () => Promise<unknown> }) {
   const isSelf = useMember().id === user.id;
   const { busy, submit, fieldError, message } = useSubmit();
+  const { toast } = useFeedback();
 
   function assign(role: string) {
     submit(async () => {
       await api(`/users/${user.id}/role`, { method: "PUT", body: { role: role || null } });
       await onChanged();
+      toast(role ? `${user.name} is now ${ROLES[role as Role]}.` : `${user.name} no longer has access.`);
     });
   }
 

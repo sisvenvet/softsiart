@@ -24,6 +24,8 @@ class ToolPolicyTest extends TestCase
             'qa' => [UserRole::Qa, false],
             'designer' => [UserRole::Designer, false],
             'project manager' => [UserRole::ProjectManager, false],
+            'product manager' => [UserRole::ProductManager, false],
+            'data scientist' => [UserRole::DataScientist, false],
             'owner' => [UserRole::Owner, true],
         ];
     }

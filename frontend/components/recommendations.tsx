@@ -7,6 +7,7 @@ import { isToolKey } from "@/lib/keys";
 import { ROLES, type Page, type Recommendation, type Role, type Tool } from "@/lib/types";
 import { useSubmit } from "@/lib/use-submit";
 import { useMember } from "./app-shell";
+import { useFeedback } from "./feedback";
 import { CheckboxGroup, ErrorMessage, Field, Loading, Pager } from "./ui";
 
 const roleOptions = Object.entries(ROLES).map(([value, label]) => ({ value, label }));
@@ -51,6 +52,7 @@ function RecommendForm({ tool }: { tool: Tool }) {
   const { role } = useMember();
   const { mutate } = useSWRConfig();
   const { busy, submit, fieldError, message } = useSubmit();
+  const { toast } = useFeedback();
   const mine = tool.my_recommendation;
   const path = `/tools/${tool.id}/recommendation`;
 
@@ -62,6 +64,7 @@ function RecommendForm({ tool }: { tool: Tool }) {
     submit(async () => {
       await api(path, { method: "PUT", body });
       await mutate(isToolKey);
+      toast(mine ? "Recommendation updated." : `You recommended ${tool.name}.`);
     });
   }
 
@@ -69,6 +72,7 @@ function RecommendForm({ tool }: { tool: Tool }) {
     submit(async () => {
       await api(path, { method: "DELETE" });
       await mutate(isToolKey);
+      toast("Recommendation withdrawn.");
     });
   }
 

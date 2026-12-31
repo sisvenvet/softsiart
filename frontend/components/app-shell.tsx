@@ -7,9 +7,10 @@ import useSWR, { SWRConfig, useSWRConfig } from "swr";
 import { api, ApiError } from "@/lib/api";
 import { ROLES, type Item, type Role, type User } from "@/lib/types";
 import { useSubmit } from "@/lib/use-submit";
+import { FeedbackProvider } from "./feedback";
 import { Landing } from "./landing";
 import { Footer, Logo, SiteLayout } from "./site-layout";
-import { ErrorMessage, Loading } from "./ui";
+import { Avatar, ErrorMessage, Loading } from "./ui";
 
 type Member = User & { role: Role };
 
@@ -42,7 +43,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         },
       }}
     >
-      <Gate>{children}</Gate>
+      <FeedbackProvider>
+        <Gate>{children}</Gate>
+      </FeedbackProvider>
     </SWRConfig>
   );
 }
@@ -107,8 +110,14 @@ function Gate({ children }: { children: ReactNode }) {
 
   return (
     <UserContext value={user}>
+      <a
+        href="#content"
+        className="btn btn-primary sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-4 focus:z-50"
+      >
+        Skip to content
+      </a>
       <Header user={user} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+      <main id="content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 outline-none sm:py-8">{children}</main>
       <Footer userId={user.id} />
     </UserContext>
   );
@@ -117,8 +126,13 @@ function Gate({ children }: { children: ReactNode }) {
 function Header({ user }: { user: User }) {
   const pathname = usePathname();
   const links = [
-    { href: "/", label: "For you" },
-    { href: "/tools", label: "All tools" },
+    // Without a role, both of these only say that access is pending.
+    ...(user.role
+      ? [
+          { href: "/", label: "For you" },
+          { href: "/tools", label: "All tools" },
+        ]
+      : []),
     ...(user.role === "owner"
       ? [
           { href: "/admin/users", label: "People" },
@@ -139,7 +153,7 @@ function Header({ user }: { user: User }) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className="rounded-md px-3 py-2 text-sm whitespace-nowrap text-muted hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:font-medium aria-[current=page]:text-accent-dark"
+                className="flex min-h-10 items-center rounded-md px-3 text-sm whitespace-nowrap text-muted hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:font-medium aria-[current=page]:text-accent-dark"
               >
                 {label}
               </Link>
@@ -147,9 +161,16 @@ function Header({ user }: { user: User }) {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-3 text-sm">
-          <Link href="/profile" className="max-w-40 truncate text-muted underline hover:text-ink sm:max-w-none">
-            {user.name}
-            {user.role && <span className="hidden sm:inline">, {ROLES[user.role]}</span>}
+          <Link
+            href="/profile"
+            aria-current={pathname === "/profile" ? "page" : undefined}
+            className="flex min-h-10 items-center gap-2 rounded-md px-1 hover:text-accent-dark aria-[current=page]:text-accent-dark"
+          >
+            <Avatar name={user.name} />
+            <span className="sr-only sm:not-sr-only sm:max-w-56 sm:truncate">
+              {user.name}
+              {user.role && `, ${ROLES[user.role]}`}
+            </span>
           </Link>
           <SignOutButton />
         </div>

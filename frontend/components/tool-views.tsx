@@ -5,11 +5,14 @@ import { useParams, useRouter } from "next/navigation";
 import useSWR, { useSWRConfig } from "swr";
 import { api, ApiError } from "@/lib/api";
 import { isToolListKey } from "@/lib/keys";
-import { ROLES, TOOL_TYPES, type Item, type Tool } from "@/lib/types";
+import { DIFFICULTIES, ROLES, TOOL_TYPES, type Item, type Tool } from "@/lib/types";
 import { useSubmit } from "@/lib/use-submit";
+import { useFeedback } from "./feedback";
 import { Recommendations } from "./recommendations";
 import { recommendationSummary } from "./tool-card";
+import { EditToolButton } from "./tool-dialog";
 import { ToolForm } from "./tool-form";
+import { ToolImages } from "./tool-images";
 import { ErrorMessage, Loading, PageTitle } from "./ui";
 
 function useTool() {
@@ -58,11 +61,7 @@ export function ToolDetails() {
       <PageTitle
         action={
           <div className="flex flex-wrap gap-3">
-            {tool.can.update && (
-              <Link href={`/tools/${tool.id}/edit`} className="btn">
-                Edit
-              </Link>
-            )}
+            {tool.can.update && <EditToolButton tool={tool} />}
             {tool.can.delete && <DeleteButton tool={tool} />}
             <a href={tool.url} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
               Open tool
@@ -84,6 +83,57 @@ export function ToolDetails() {
             <section>
               <h2 className="mb-2 text-lg font-semibold">How to use it</h2>
               <p className="panel break-words whitespace-pre-line">{tool.how_to_use}</p>
+            </section>
+          )}
+          {tool.examples_html && <Markdown title="Real examples" html={tool.examples_html} />}
+          {tool.documentation_html && <Markdown title="Documentation" html={tool.documentation_html} />}
+          {tool.images.length > 0 && (
+            <section>
+              <h2 className="mb-2 text-lg font-semibold">Screenshots</h2>
+              <ToolImages images={tool.images} />
+            </section>
+          )}
+          {tool.difficulty && (
+            <section>
+              <h2 className="mb-2 text-lg font-semibold">Difficulty</h2>
+              <p className="text-sm">{DIFFICULTIES[tool.difficulty]}</p>
+            </section>
+          )}
+          {(tool.documentation_url || tool.video_url) && (
+            <section>
+              <h2 className="mb-2 text-lg font-semibold">Learn more</h2>
+              <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                {tool.documentation_url && (
+                  <li>
+                    <ExternalLink href={tool.documentation_url}>Documentation</ExternalLink>
+                  </li>
+                )}
+                {tool.video_url && (
+                  <li>
+                    <ExternalLink href={tool.video_url}>Video</ExternalLink>
+                  </li>
+                )}
+              </ul>
+            </section>
+          )}
+          {tool.roles.length > 0 && (
+            <section>
+              <h2 className="mb-2 text-lg font-semibold">Who it&apos;s for</h2>
+              <p className="text-sm">{tool.roles.map(({ name }) => name).join(", ")}</p>
+            </section>
+          )}
+          {tool.tags.length > 0 && (
+            <section>
+              <h2 className="mb-2 text-lg font-semibold">Tags</h2>
+              <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                {tool.tags.map(({ id, name }) => (
+                  <li key={id}>
+                    <Link href={`/tools?tag=${encodeURIComponent(name)}`} className="text-accent underline">
+                      #{name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
           {tool.categories.length > 0 && (
@@ -111,16 +161,41 @@ export function ToolDetails() {
   );
 }
 
+/** Laravel makes this HTML from Markdown and removes anything unsafe. */
+function Markdown({ title, html }: { title: string; html: string }) {
+  return (
+    <section>
+      <h2 className="mb-2 text-lg font-semibold">{title}</h2>
+      <div className="panel markdown" dangerouslySetInnerHTML={{ __html: html }} />
+    </section>
+  );
+}
+
+function ExternalLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent underline">
+      {children}
+    </a>
+  );
+}
+
 function DeleteButton({ tool }: { tool: Tool }) {
   const router = useRouter();
   const { mutate } = useSWRConfig();
   const { busy, submit, message } = useSubmit();
+  const { toast, confirm } = useFeedback();
 
-  function remove() {
-    if (!window.confirm(`Delete ${tool.name}? Its recommendations are deleted too.`)) return;
+  async function remove() {
+    const sure = await confirm({
+      title: `Delete ${tool.name}?`,
+      text: "Its recommendations and screenshots are deleted too. This can't be undone.",
+      action: "Delete tool",
+    });
+    if (!sure) return;
     submit(async () => {
       await api(`/tools/${tool.id}`, { method: "DELETE" });
       await mutate(isToolListKey);
+      toast(`${tool.name} deleted.`);
       router.push("/tools");
     });
   }

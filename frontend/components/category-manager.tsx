@@ -1,11 +1,12 @@
 "use client";
 
-import type { SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { api } from "@/lib/api";
 import { isToolKey } from "@/lib/keys";
 import type { Category, Item } from "@/lib/types";
 import { useSubmit } from "@/lib/use-submit";
+import { Dialog, useFeedback } from "./feedback";
 import { ErrorMessage, Field, Loading, PageTitle } from "./ui";
 
 export function CategoryManager() {
@@ -39,6 +40,7 @@ function useRefresh() {
 }
 
 function NewCategory() {
+  const { toast } = useFeedback();
   const refresh = useRefresh();
   const { busy, submit, fieldError, message } = useSubmit();
 
@@ -51,6 +53,7 @@ function NewCategory() {
       await api("/categories", { method: "POST", body: { name } });
       form.reset();
       await refresh();
+      toast(`${name} added.`);
     });
   }
 
@@ -71,50 +74,92 @@ function NewCategory() {
 
 function CategoryRow({ category }: { category: Category }) {
   const refresh = useRefresh();
-  const { busy, submit, fieldError, message } = useSubmit();
+  const { busy, submit, message } = useSubmit();
+  const { toast, confirm } = useFeedback();
+  const [renaming, setRenaming] = useState(false);
   const count = category.tools_count ?? 0;
-  const path = `/categories/${category.id}`;
+
+  async function remove() {
+    const sure = await confirm({
+      title: `Delete ${category.name}?`,
+      text: "The tools in this category are kept.",
+      action: "Delete category",
+    });
+    if (!sure) return;
+    submit(async () => {
+      await api(`/categories/${category.id}`, { method: "DELETE" });
+      toast(`${category.name} deleted.`);
+      await refresh();
+    });
+  }
+
+  return (
+    <li className="space-y-3 py-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="font-medium break-words">{category.name}</p>
+          <p className="text-sm text-muted">
+            {count} {count === 1 ? "tool" : "tools"}
+          </p>
+        </div>
+        <button className="btn" aria-label={`Rename ${category.name}`} onClick={() => setRenaming(true)}>
+          Rename
+        </button>
+        <button
+          className="btn btn-danger"
+          aria-label={`Delete ${category.name}`}
+          disabled={busy}
+          onClick={remove}
+        >
+          Delete
+        </button>
+      </div>
+      <ErrorMessage>{message}</ErrorMessage>
+      {renaming && <RenameDialog category={category} onClose={() => setRenaming(false)} />}
+    </li>
+  );
+}
+
+function RenameDialog({ category, onClose }: { category: Category; onClose: () => void }) {
+  const refresh = useRefresh();
+  const { busy, submit, fieldError, message } = useSubmit();
+  const { toast } = useFeedback();
 
   function rename(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = new FormData(event.currentTarget).get("name");
 
     submit(async () => {
-      await api(path, { method: "PUT", body: { name } });
+      await api(`/categories/${category.id}`, { method: "PUT", body: { name } });
       await refresh();
-    });
-  }
-
-  function remove() {
-    if (!window.confirm(`Delete ${category.name}? Its tools are kept.`)) return;
-    submit(async () => {
-      await api(path, { method: "DELETE" });
-      await refresh();
+      toast("Category renamed.");
+      onClose();
     });
   }
 
   return (
-    <li className="py-4">
-      <form onSubmit={rename} className="flex flex-wrap items-center gap-2">
-        <input
-          name="name"
-          aria-label={`Name of ${category.name}`}
-          className="input min-w-40 flex-1"
-          defaultValue={category.name}
-          maxLength={255}
-          required
-        />
-        <span className="w-16 text-sm text-muted">
-          {count} {count === 1 ? "tool" : "tools"}
-        </span>
-        <button className="btn" disabled={busy}>
-          Rename
-        </button>
-        <button type="button" className="btn btn-danger" disabled={busy} onClick={remove}>
-          Delete
-        </button>
+    <Dialog title={`Rename ${category.name}`} onClose={onClose}>
+      <form onSubmit={rename} className="space-y-5">
+        <ErrorMessage>{message}</ErrorMessage>
+        <Field id="category-name" label="Name" error={fieldError("name")}>
+          <input
+            id="category-name"
+            name="name"
+            className="input"
+            defaultValue={category.name}
+            maxLength={255}
+            required
+          />
+        </Field>
+        <div className="flex justify-end gap-3">
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn btn-primary" disabled={busy}>
+            Save
+          </button>
+        </div>
       </form>
-      <ErrorMessage>{message ?? fieldError("name")}</ErrorMessage>
-    </li>
+    </Dialog>
   );
 }

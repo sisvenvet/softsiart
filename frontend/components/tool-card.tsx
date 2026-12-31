@@ -5,17 +5,29 @@ export function ToolGrid({ tools }: { tools: Tool[] }) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {tools.map((tool) => (
-        <li key={tool.id} className="panel relative flex min-w-0 flex-col hover:border-accent">
-          <h3 className="font-semibold break-words">
+        <li key={tool.id} className="panel relative flex min-w-0 flex-col hover:border-accent hover:shadow-md motion-safe:transition-shadow">
+          <p className="mb-1 text-xs font-medium text-muted">{TOOL_TYPES[tool.type]}</p>
+          <h3 className="text-lg font-semibold break-words">
             <Link href={`/tools/${tool.id}`} className="after:absolute after:inset-0">
               {tool.name}
             </Link>
           </h3>
-          <p className="mt-0.5 text-sm break-words text-muted">
-            {[TOOL_TYPES[tool.type], ...tool.categories.map(({ name }) => name)].join(", ")}
-          </p>
-          <p className="mt-3 mb-4 line-clamp-3 text-sm break-words">{tool.description}</p>
-          <p className="mt-auto text-sm text-accent-dark">{recommendationSummary(tool)}</p>
+          <p className="mt-2 mb-4 line-clamp-3 text-sm break-words">{tool.description}</p>
+          {tool.categories.length > 0 && (
+            <ul aria-label="Categories" className="mb-3 flex flex-wrap gap-1.5">
+              {tool.categories.map(({ id, name }) => (
+                <li key={id} className="chip chip-warm min-w-0 break-words">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          )}
+          {tool.tags.length > 0 && (
+            <p className="mb-2 text-sm break-words text-muted">
+              {tool.tags.map(({ name }) => `#${name}`).join(" ")}
+            </p>
+          )}
+          <p className="mt-auto border-t border-line pt-3 text-sm text-muted">{recommendationSummary(tool)}</p>
         </li>
       ))}
     </ul>

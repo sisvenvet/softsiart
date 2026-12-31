@@ -22,12 +22,14 @@ async function send(path: string, { method = "GET", body }: Options, renewToken 
     if (renewToken || !csrfToken()) await fetch("/sanctum/csrf-cookie");
     headers["X-XSRF-TOKEN"] = csrfToken() ?? "";
   }
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // The browser sets the type of file uploads itself.
+  const upload = body instanceof FormData;
+  if (body !== undefined && !upload) headers["Content-Type"] = "application/json";
 
   return fetch(`/api/v1${path}`, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined || upload ? body : JSON.stringify(body),
   });
 }
 

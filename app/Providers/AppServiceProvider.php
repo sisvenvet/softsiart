@@ -30,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
         Model::preventLazyLoading(! $this->app->isProduction());
 
         // PostgreSQL rejects ids that are not valid integers, so treat them as not found.
-        Route::patterns(array_fill_keys(['tool', 'category', 'user'], '[0-9]{1,18}'));
+        Route::patterns(array_fill_keys(['tool', 'category', 'user', 'image'], '[0-9]{1,18}'));
 
         RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(60)
             ->by($request->user()?->id ?: $request->ip()));

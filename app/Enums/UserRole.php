@@ -9,6 +9,8 @@ enum UserRole: string
     case Qa = 'qa';
     case Designer = 'designer';
     case ProjectManager = 'project_manager';
+    case ProductManager = 'product_manager';
+    case DataScientist = 'data_scientist';
     case Owner = 'owner';
 
     public function label(): string
@@ -19,6 +21,8 @@ enum UserRole: string
             self::Qa => 'QA',
             self::Designer => 'Designer',
             self::ProjectManager => 'Project manager',
+            self::ProductManager => 'Product manager',
+            self::DataScientist => 'Data scientist',
             self::Owner => 'Owner',
         };
     }

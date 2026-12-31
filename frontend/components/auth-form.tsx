@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { useSubmit } from "@/lib/use-submit";
 import { AuthPage } from "./auth-page";
 import { NewPasswordFields } from "./password-fields";
+import { PasswordInput } from "./password-input";
 import { ErrorMessage, Field } from "./ui";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
@@ -40,11 +41,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           <NewPasswordFields label="Password" error={fieldError("password")} />
         ) : (
           <Field id="password" label="Password" error={fieldError("password")}>
-            <input
+            <PasswordInput
               id="password"
               name="password"
-              type="password"
-              className="input"
               autoComplete="current-password"
               required
             />

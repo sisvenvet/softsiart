@@ -1,17 +1,17 @@
 # AI toolbox
 
-[Български](README.bg.md)
-
 An internal platform where teams share the AI tools, libraries and applications they discover, and recommend them to colleagues by role.
 
 ![Tools recommended for the signed-in user's role](docs/for-you.png)
 
 ## What it does
 
-- **Share tools** with a link, type, description and instructions for use. The same link can't be shared twice.
-- **Categorise** each tool in one to five categories.
+- **Share tools** with a link, type, description and instructions for use, plus optional real examples, documentation (a link or Markdown), screenshots, a video link and difficulty. The same link can't be shared twice.
+- **Categorise** each tool in one to five categories. Owners can add a new category without leaving the form.
+- **Choose who a tool is for** by linking it to one or more roles.
 - **Recommend** a tool for one or more roles, with a note explaining why.
-- **Find tools** by searching, filtering by type, category or role, and sorting by most recommended.
+- **Tag** a tool with your own words, such as `chat` or `code review`.
+- **Find tools** by searching, filtering by type, category, role or tag, and sorting by most recommended.
 - **Start from a dashboard for your role**, with a greeting, buttons for your kind of work and the tools most recommended to you. The buttons for each role are listed in `frontend/lib/role-home.ts`.
 
 ![All tools with search and filters](docs/all-tools.png)
@@ -21,7 +21,7 @@ An internal platform where teams share the AI tools, libraries and applications 
 | Role | Access |
 |---|---|
 | No role yet | Only a "Waiting for access" page |
-| Backend, Frontend, QA, Designer, Project manager | See, share and recommend tools; edit and delete their own |
+| Backend, Frontend, QA, Designer, Project manager, Product manager, Data scientist | See, share and recommend tools; edit and delete their own |
 | Owner | All of the above for any tool, plus categories and people's roles |
 
 ## Technology
@@ -93,6 +93,8 @@ The password for all of them is `password`. They are never created in production
 | `qa@example.com` | QA |
 | `designer@example.com` | Designer |
 | `project-manager@example.com` | Project manager |
+| `product-manager@example.com` | Product manager |
+| `data-scientist@example.com` | Data scientist |
 
 To make a registered user an owner without the demo accounts:
 
@@ -120,11 +122,14 @@ All paths start with `/api/v1`.
 | `POST /password-reset-link`, `POST /password-reset` | Email a reset link, set a new password |
 | `GET`, `PATCH`, `DELETE /user` | View, edit or delete your account |
 | `PUT /user/password` | Change your password |
-| `GET /tools` | List tools: `search`, `type`, `category`, `recommended_for`, `sort`, `per_page`, `page` |
+| `GET /tools` | List tools: `search`, `type`, `category`, `role`, `tag`, `recommended_for`, `sort`, `per_page`, `page` |
 | `POST /tools` | Share a tool |
 | `GET`, `PUT`, `PATCH`, `DELETE /tools/{id}` | View, edit or delete a tool |
 | `GET /tools/{id}/recommendations` | Who recommends it, and why |
 | `PUT`, `DELETE /tools/{id}/recommendation` | Save or withdraw your recommendation |
+| `POST /tools/{id}/images`, `GET`, `DELETE /tools/{id}/images/{image}` | Add, open or delete a screenshot |
+| `GET /tags` | List the tags in use |
+| `GET /roles` | List the roles a tool can be for |
 | `GET /categories` | List categories |
 | `POST /categories`, `PUT`, `DELETE /categories/{id}` | Manage categories (owners) |
 | `GET /users`, `PUT /users/{id}/role` | Manage people's roles (owners) |
@@ -145,8 +150,9 @@ Breeze is a development dependency, because it only generates code and isn't nee
 - New accounts have no access until an owner gives them a role, and a role can't be set through registration or the profile.
 - Laravel checks permissions on every request. The frontend only hides what a user can't do.
 - Changes need a CSRF token, passwords are hashed, and login attempts, registrations and API requests are limited.
+- Screenshots are checked by content, stored privately and shown only to signed-in people with a role. Raw HTML and script links are removed from Markdown.
 - Tool links must start with `http` or `https`, so a link can't run a script.
-- Changing a password signs out the person's other devices. A reset request never reveals whether an email has an account.
+- Changing a password signs out the person's other devices. The registration and password reset pages do reveal whether an email has an account, so that people notice a mistyped address.
 - Colleagues see each other's names and roles. Only owners see email addresses.
 
 ## How AI was used

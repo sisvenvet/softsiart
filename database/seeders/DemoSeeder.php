@@ -6,6 +6,7 @@ use App\Enums\ToolType;
 use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Recommendation;
+use App\Models\Role;
 use App\Models\Tool;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -36,7 +37,7 @@ class DemoSeeder extends Seeder
             }
         }
 
-        $this->createTool('backend@example.com', ['coding', 'automation'], [
+        $this->createTool('backend@example.com', ['coding', 'automation'], ['backend', 'frontend'], [
             'name' => 'Claude Code',
             'type' => ToolType::Application,
             'url' => 'https://claude.com/claude-code',
@@ -44,7 +45,7 @@ class DemoSeeder extends Seeder
             'how_to_use' => 'Open a terminal in the project folder, run "claude" and describe the task.',
         ]);
 
-        $this->createTool('backend@example.com', ['coding'], [
+        $this->createTool('backend@example.com', ['coding'], ['backend'], [
             'name' => 'Laravel Boost',
             'type' => ToolType::Library,
             'url' => 'https://github.com/laravel/boost',
@@ -52,7 +53,7 @@ class DemoSeeder extends Seeder
             'how_to_use' => 'Run "composer require laravel/boost --dev", then "php artisan boost:install".',
         ]);
 
-        $this->createTool('qa@example.com', ['testing', 'automation'], [
+        $this->createTool('qa@example.com', ['testing', 'automation'], ['qa', 'frontend'], [
             'name' => 'Playwright MCP',
             'type' => ToolType::Tool,
             'url' => 'https://github.com/microsoft/playwright-mcp',
@@ -78,9 +79,10 @@ class DemoSeeder extends Seeder
 
     /**
      * @param  list<string>  $categorySlugs
+     * @param  list<string>  $roleSlugs
      * @param  array<string, mixed>  $attributes
      */
-    private function createTool(string $email, array $categorySlugs, array $attributes): void
+    private function createTool(string $email, array $categorySlugs, array $roleSlugs, array $attributes): void
     {
         if (Tool::where('url', $attributes['url'])->exists()) {
             return;
@@ -88,5 +90,6 @@ class DemoSeeder extends Seeder
 
         $tool = User::where('email', $email)->firstOrFail()->tools()->create($attributes);
         $tool->categories()->sync(Category::whereIn('slug', $categorySlugs)->pluck('id'));
+        $tool->roles()->sync(Role::whereIn('slug', $roleSlugs)->pluck('id'));
     }
 }

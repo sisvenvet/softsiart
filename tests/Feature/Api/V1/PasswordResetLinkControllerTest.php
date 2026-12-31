@@ -30,11 +30,23 @@ class PasswordResetLinkControllerTest extends TestCase
         });
     }
 
-    public function test_gives_the_same_response_for_an_unknown_email(): void
+    public function test_finds_the_account_when_the_email_is_typed_in_capitals(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'sam@example.com']);
+
+        $this->postJson('/api/v1/password-reset-link', ['email' => 'SAM@Example.com'])->assertNoContent();
+
+        Notification::assertSentTo($user, QueuedResetPassword::class);
+    }
+
+    public function test_returns_422_for_an_unknown_email(): void
     {
         Notification::fake();
 
-        $this->postJson('/api/v1/password-reset-link', ['email' => 'nobody@example.com'])->assertNoContent();
+        $this->postJson('/api/v1/password-reset-link', ['email' => 'nobody@example.com'])
+            ->assertUnprocessable()
+            ->assertOnlyJsonValidationErrors(['email' => 'There is no account with this email.']);
 
         Notification::assertNothingSent();
     }
@@ -48,6 +60,9 @@ class PasswordResetLinkControllerTest extends TestCase
 
     public function test_returns_429_after_six_requests_for_one_email_but_not_for_another(): void
     {
+        Notification::fake();
+        User::factory()->count(2)->sequence(['email' => 'sam@example.com'], ['email' => 'alex@example.com'])->create();
+
         for ($attempt = 1; $attempt <= 6; $attempt++) {
             $this->postJson('/api/v1/password-reset-link', ['email' => 'sam@example.com'])->assertNoContent();
         }

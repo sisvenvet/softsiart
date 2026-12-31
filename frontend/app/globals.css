@@ -1,16 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #f5f6f4;
+  --color-canvas: #f5fbf8;
   --color-surface: #ffffff;
-  --color-ink: #1b2521;
-  --color-muted: #586560;
-  --color-line: #d9dedb;
-  --color-accent: #0f6b55;
-  --color-accent-dark: #0a5141;
-  --color-accent-soft: #e2f0eb;
-  --color-danger: #a92f25;
-  --color-danger-soft: #fbeae8;
+  --color-ink: #14272a;
+  --color-muted: #4f6464;
+  --color-line: #d2e3dd;
+  /* Borders of form fields need a contrast of at least 3:1. */
+  --color-field: #70867f;
+  --color-accent: #007a68;
+  --color-accent-dark: #00594c;
+  --color-accent-soft: #cff5e7;
+  --color-warm: #ffe6cc;
+  --color-warm-dark: #8a3c08;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fdeae7;
 }
 
 @theme inline {
@@ -21,6 +25,11 @@
 @layer base {
   html {
     color-scheme: light;
+  }
+
+  /* The page behind a dialog should not scroll. */
+  html:has(dialog[open]) {
+    overflow: hidden;
   }
 
   body {
@@ -49,10 +58,62 @@
   }
 
   .input {
-    @apply min-h-10 w-full rounded-md border border-line bg-surface px-3 py-2 text-base sm:text-sm;
+    @apply min-h-10 w-full rounded-md border border-field bg-surface px-3 py-2 text-base placeholder:text-muted aria-invalid:border-danger sm:text-sm;
+  }
+
+  .chip {
+    @apply rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-dark;
+  }
+
+  .chip-warm {
+    @apply bg-warm text-warm-dark;
+  }
+
+  .toast {
+    @apply motion-safe:transition motion-safe:duration-200 motion-safe:starting:translate-y-2 motion-safe:starting:opacity-0;
   }
 
   .panel {
     @apply rounded-lg border border-line bg-surface p-5;
+  }
+
+  .markdown {
+    @apply space-y-3 break-words;
+
+    :is(h1, h2, h3, h4, h5, h6) {
+      @apply font-semibold;
+    }
+
+    a {
+      @apply text-accent underline;
+    }
+
+    ul {
+      @apply list-disc pl-5;
+    }
+
+    ol {
+      @apply list-decimal pl-5;
+    }
+
+    code {
+      @apply rounded bg-canvas px-1 font-mono text-sm;
+    }
+
+    pre {
+      @apply overflow-x-auto rounded-md bg-canvas p-3;
+    }
+
+    blockquote {
+      @apply border-l-2 border-line pl-3 text-muted;
+    }
+
+    table {
+      @apply block overflow-x-auto;
+    }
+
+    :is(th, td) {
+      @apply border border-line px-2 py-1 text-left;
+    }
   }
 }

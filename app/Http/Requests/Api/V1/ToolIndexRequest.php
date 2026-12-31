@@ -30,6 +30,8 @@ class ToolIndexRequest extends FormRequest
             'search' => ['nullable', 'string', 'max:100'],
             'type' => ['nullable', Rule::enum(ToolType::class)],
             'category' => ['nullable', 'string', 'max:255'],
+            'role' => ['nullable', 'string', 'max:255'],
+            'tag' => ['nullable', 'string', 'max:50'],
             'recommended_for' => ['nullable', Rule::enum(UserRole::class)],
             'sort' => ['nullable', Rule::in(['newest', 'name', 'recommended'])],
             'per_page' => ['nullable', 'integer', 'between:1,50'],

@@ -17,6 +17,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 
 class ToolController extends Controller
 {
@@ -52,8 +53,10 @@ class ToolController extends Controller
     public function store(ToolRequest $request): ToolResource
     {
         $tool = DB::transaction(function () use ($request): Tool {
-            $tool = $request->user()->tools()->create($request->safe()->except('category_ids'));
+            $tool = $request->user()->tools()->create($request->safe()->except(['category_ids', 'role_ids', 'tags']));
             $tool->categories()->sync($request->validated('category_ids'));
+            $tool->roles()->sync($request->validated('role_ids', []));
+            $tool->syncTags($request->validated('tags', []));
 
             return $tool;
         });
@@ -77,10 +80,18 @@ class ToolController extends Controller
     public function update(ToolRequest $request, Tool $tool): ToolResource
     {
         DB::transaction(function () use ($request, $tool): void {
-            $tool->update($request->safe()->except('category_ids'));
+            $tool->update($request->safe()->except(['category_ids', 'role_ids', 'tags']));
 
             if ($request->has('category_ids')) {
                 $tool->categories()->sync($request->validated('category_ids'));
+            }
+
+            if ($request->has('role_ids')) {
+                $tool->roles()->sync($request->validated('role_ids'));
+            }
+
+            if ($request->has('tags')) {
+                $tool->syncTags($request->validated('tags'));
             }
         });
 
@@ -95,6 +106,7 @@ class ToolController extends Controller
         Gate::authorize('delete', $tool);
 
         $tool->delete();
+        Storage::deleteDirectory($tool->imageDirectory());
 
         return response()->noContent();
     }
@@ -115,6 +127,9 @@ class ToolController extends Controller
     {
         return [
             'categories',
+            'roles',
+            'tags',
+            'images',
             'creator',
             'recommendations' => fn (Relation $query) => $query->whereBelongsTo($user),
         ];

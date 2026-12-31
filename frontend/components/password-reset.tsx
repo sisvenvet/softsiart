@@ -27,8 +27,7 @@ export function ForgotPassword() {
     <AuthPage title="Reset your password">
       {sent ? (
         <p role="status">
-          If that email has an account, a link to set a new password is on its way. It works for one
-          hour.
+          A link to set a new password is on its way. It works for one hour.
         </p>
       ) : (
         <form method="post" onSubmit={handleSubmit} className="space-y-4">

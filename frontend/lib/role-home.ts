@@ -19,6 +19,8 @@ export const ROLE_ACTIONS: Record<Role, RoleAction[]> = {
   qa: [inCategory("testing", "Testing tools"), inCategory("automation", "Automation tools")],
   designer: [inCategory("design", "Design tools"), inCategory("research", "Research tools")],
   project_manager: [inCategory("planning", "Planning tools"), inCategory("writing", "Writing tools")],
+  product_manager: [inCategory("research", "Research tools"), inCategory("planning", "Planning tools")],
+  data_scientist: [inCategory("research", "Research tools"), inCategory("coding", "Coding tools")],
   owner: [
     { label: "Manage people and roles", href: "/admin/users" },
     { label: "Manage categories", href: "/admin/categories" },

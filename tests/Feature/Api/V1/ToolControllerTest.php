@@ -5,6 +5,8 @@ namespace Tests\Feature\Api\V1;
 use App\Enums\ToolType;
 use App\Enums\UserRole;
 use App\Models\Category;
+use App\Models\Role;
+use App\Models\Tag;
 use App\Models\Tool;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -64,7 +66,9 @@ class ToolControllerTest extends TestCase
             'description' => ['search=autocomplete'],
             'type' => ['type=library'],
             'category' => ['category=coding'],
-            'everything combined' => ['search=copilot&type=library&category=coding'],
+            'role' => ['role=analyst'],
+            'tag' => ['tag=chat'],
+            'everything combined' => ['search=copilot&type=library&category=coding&role=analyst&tag=chat'],
         ];
     }
 
@@ -73,9 +77,13 @@ class ToolControllerTest extends TestCase
     {
         $match = Tool::factory()
             ->hasAttached(Category::factory()->create(['name' => 'Coding']))
+            ->hasAttached(Role::factory()->create(['name' => 'Analyst']))
+            ->hasAttached(Tag::factory()->create(['name' => 'chat']))
             ->create(['name' => 'Copilot', 'description' => 'Smart autocomplete', 'type' => ToolType::Library]);
         Tool::factory()
             ->hasAttached(Category::factory()->create(['name' => 'Design']))
+            ->hasAttached(Role::factory()->create(['name' => 'Writer']))
+            ->hasAttached(Tag::factory()->create(['name' => 'images']))
             ->create(['name' => 'Painter', 'description' => 'Draws images', 'type' => ToolType::Application]);
 
         $this->actingAs($this->member())
@@ -149,6 +157,91 @@ class ToolControllerTest extends TestCase
         ]);
     }
 
+    public function test_member_creates_a_tool_for_several_roles(): void
+    {
+        $roles = Role::factory()->count(2)->sequence(['name' => 'Analyst'], ['name' => 'Writer'])->create();
+
+        $response = $this->actingAs($this->member())
+            ->postJson('/api/v1/tools', $this->payload(['role_ids' => $roles->modelKeys()]));
+
+        $response->assertCreated()->assertJsonPath('data.roles.*.name', ['Analyst', 'Writer']);
+        $this->assertEqualsCanonicalizing(
+            $roles->modelKeys(),
+            Tool::findOrFail($response->json('data.id'))->roles->modelKeys(),
+        );
+    }
+
+    public function test_optional_details_are_saved_and_can_be_cleared(): void
+    {
+        $member = $this->member();
+        $details = [
+            'documentation_url' => 'https://example.com/docs',
+            'video_url' => 'https://example.com/video',
+            'difficulty' => 'beginner',
+        ];
+
+        $id = $this->actingAs($member)
+            ->postJson('/api/v1/tools', $this->payload($details))
+            ->assertCreated()
+            ->assertJson(['data' => $details])
+            ->json('data.id');
+        $this->assertDatabaseHas('tools', ['id' => $id, ...$details]);
+
+        $cleared = array_fill_keys(array_keys($details), '');
+        $this->actingAs($member)->patchJson("/api/v1/tools/{$id}", $cleared)->assertOk();
+        $this->assertDatabaseHas('tools', ['id' => $id, ...array_fill_keys(array_keys($details), null)]);
+    }
+
+    public function test_tags_are_normalised_reused_and_kept_unless_given(): void
+    {
+        $member = $this->member();
+        $existing = Tag::factory()->create(['name' => 'ai']);
+
+        $id = $this->actingAs($member)
+            ->postJson('/api/v1/tools', $this->payload(['tags' => ['AI', ' ai ', 'Чат  бот', '']]))
+            ->assertCreated()
+            ->assertJsonPath('data.tags.*.name', ['ai', 'чат бот'])
+            ->assertJsonPath('data.tags.0.id', $existing->id)
+            ->json('data.id');
+
+        $this->patchJson("/api/v1/tools/{$id}", ['name' => 'Renamed'])->assertJsonCount(2, 'data.tags');
+        $this->patchJson("/api/v1/tools/{$id}", ['tags' => []])->assertJsonCount(0, 'data.tags');
+    }
+
+    public function test_markdown_is_converted_without_unsafe_html(): void
+    {
+        $tool = Tool::factory()->create([
+            'documentation' => "**Bold** <script>alert(1)</script>\n\n[bad](javascript:alert(1))",
+            'examples' => '[Demo](https://example.com/demo)',
+        ]);
+
+        $response = $this->actingAs($this->member())->getJson("/api/v1/tools/{$tool->id}")->assertOk();
+
+        $html = $response->json('data.documentation_html');
+        $this->assertStringContainsString('<strong>Bold</strong>', $html);
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringNotContainsString('javascript:', $html);
+        $this->assertStringContainsString('<a href="https://example.com/demo">Demo</a>', $response->json('data.examples_html'));
+    }
+
+    public function test_updating_a_tool_changes_its_roles_only_when_they_are_given(): void
+    {
+        $member = $this->member();
+        $role = Role::factory()->create();
+        $tool = Tool::factory()->for($member, 'creator')->hasAttached($role)->create();
+
+        $this->actingAs($member)
+            ->patchJson("/api/v1/tools/{$tool->id}", ['name' => 'Renamed'])
+            ->assertOk()
+            ->assertJsonPath('data.roles.*.id', [$role->id]);
+        $this->actingAs($member)
+            ->patchJson("/api/v1/tools/{$tool->id}", ['role_ids' => []])
+            ->assertOk()
+            ->assertJsonPath('data.roles', []);
+
+        $this->assertDatabaseCount('role_tool', 0);
+    }
+
     public function test_returns_422_when_required_fields_are_missing(): void
     {
         $this->actingAs($this->member())
@@ -171,7 +264,14 @@ class ToolControllerTest extends TestCase
         return [
             'script url' => [['url' => 'javascript:alert(1)'], 'url'],
             'unknown type' => [['type' => 'unknown'], 'type'],
+            'script documentation link' => [['documentation_url' => 'javascript:alert(1)'], 'documentation_url'],
+            'script video link' => [['video_url' => 'javascript:alert(1)'], 'video_url'],
+            'too many tags' => [['tags' => range('a', 'k')], 'tags'],
+            'tag with a comma' => [['tags' => ['a,b']], 'tags.0'],
+            'tag that is not text' => [['tags' => [['a']]], 'tags.0'],
+            'unknown difficulty' => [['difficulty' => 'impossible'], 'difficulty'],
             'unknown category' => [['category_ids' => [999]], 'category_ids.0'],
+            'unknown role' => [['role_ids' => [999]], 'role_ids.0'],
             'no categories' => [['category_ids' => []], 'category_ids'],
         ];
     }
