@@ -33,48 +33,23 @@ class CurrentUserControllerTest extends TestCase
         $this->withToken('invalid')->getJson('/api/v1/user')->assertUnauthorized();
     }
 
-    public function test_updates_name_and_email_and_clears_the_old_email_verification(): void
+    public function test_updates_the_name_but_ignores_an_email(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['email' => 'sam@example.com']);
 
         $this->actingAs($user)
-            ->patchJson('/api/v1/user', ['name' => 'Sam', 'email' => 'sam@example.com'])
+            ->patchJson('/api/v1/user', ['name' => 'Sam', 'email' => 'new@example.com'])
             ->assertOk()
-            ->assertJsonPath('data.name', 'Sam');
+            ->assertJsonPath('data.name', 'Sam')
+            ->assertJsonPath('data.email', 'sam@example.com');
 
-        $this->assertDatabaseHas('users', [
-            'id' => $user->id,
-            'name' => 'Sam',
-            'email' => 'sam@example.com',
-            'email_verified_at' => null,
-        ]);
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'name' => 'Sam', 'email' => 'sam@example.com']);
     }
 
-    public function test_keeps_the_email_verification_when_only_the_name_changes(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user)
-            ->patchJson('/api/v1/user', ['name' => 'Sam', 'email' => $user->email])
-            ->assertOk();
-
-        $this->assertNotNull($user->fresh()->email_verified_at);
-    }
-
-    public function test_returns_422_when_the_new_email_belongs_to_someone_else(): void
-    {
-        $other = User::factory()->create();
-
-        $this->actingAs(User::factory()->create())
-            ->patchJson('/api/v1/user', ['name' => 'Sam', 'email' => $other->email])
-            ->assertUnprocessable()
-            ->assertOnlyJsonValidationErrors('email');
-    }
-
-    public function test_deletes_the_account_but_keeps_shared_tools(): void
+    public function test_deletes_the_account_but_keeps_shared_tools_and_a_log_entry(): void
     {
         config(['sanctum.stateful' => ['localhost:3000']]);
-        $user = User::factory()->create();
+        $user = User::factory()->create(['name' => 'Sam', 'email' => 'sam@example.com']);
         $tool = Tool::factory()->for($user, 'creator')->create();
 
         // Deleting ends the session, so the request has to come from the frontend's address.
@@ -87,6 +62,13 @@ class CurrentUserControllerTest extends TestCase
         $this->assertGuest('web');
         $this->assertModelMissing($user);
         $this->assertModelExists($tool);
+        $this->assertDatabaseHas('activities', [
+            'action' => 'account_deleted',
+            'subject' => 'Sam',
+            'details' => 'No access',
+            'email' => 'sam@example.com',
+            'user_id' => null,
+        ]);
     }
 
     public function test_returns_422_when_deleting_the_account_with_a_wrong_password(): void
@@ -99,5 +81,6 @@ class CurrentUserControllerTest extends TestCase
             ->assertOnlyJsonValidationErrors('password');
 
         $this->assertModelExists($user);
+        $this->assertDatabaseCount('activities', 0);
     }
 }

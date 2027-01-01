@@ -23,6 +23,7 @@ class ActivityResource extends JsonResource
             'action' => $this->action->value,
             'subject' => $this->subject,
             'details' => $this->details,
+            'email' => $this->email,
             'tool_id' => $this->tool_id,
             'user' => $this->whenLoaded('user', fn (): ?array => $this->user ? [
                 'id' => $this->user->id,

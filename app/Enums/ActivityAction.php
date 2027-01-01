@@ -13,4 +13,6 @@ enum ActivityAction: string
     case CategoryRenamed = 'category_renamed';
     case CategoryDeleted = 'category_deleted';
     case RoleChanged = 'role_changed';
+    case EmailChanged = 'email_changed';
+    case AccountDeleted = 'account_deleted';
 }

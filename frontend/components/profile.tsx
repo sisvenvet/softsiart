@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode, SubmitEvent } from "react";
 import { useSWRConfig } from "swr";
 import { api } from "@/lib/api";
@@ -73,7 +74,7 @@ function DetailsForm() {
   }
 
   return (
-    <Section title="Name and email">
+    <Section title="Name">
       <form onSubmit={handleSubmit} className="space-y-4">
         <ErrorMessage>{message}</ErrorMessage>
         <Field id="name" label="Name" error={fieldError("name")}>
@@ -87,18 +88,16 @@ function DetailsForm() {
             required
           />
         </Field>
-        <Field id="email" label="Email" error={fieldError("email")}>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            className="input"
-            autoComplete="email"
-            defaultValue={user.email}
-            maxLength={255}
-            required
-          />
-        </Field>
+        <p className="text-sm break-words">
+          Your email is <strong className="font-semibold">{user.email}</strong>.{" "}
+          {user.role === "owner" ? (
+            <Link href="/admin/users" className="text-accent underline">
+              Change it under People
+            </Link>
+          ) : (
+            "Only an owner can change it."
+          )}
+        </p>
         <button className="btn btn-primary" disabled={busy}>
           Save changes
         </button>
@@ -177,8 +176,9 @@ function DeleteAccountForm() {
     <Section title="Delete account">
       <form onSubmit={handleSubmit} className="space-y-4">
         <p className="text-sm">
-          This deletes your account and your recommendations. Tools you shared stay available to your
-          colleagues.
+          This deletes your account with your recommendations, ratings and comments. Tools you shared stay
+          available to your colleagues. Owners can still see your name, email address and role,
+          and when you left.
         </p>
         <ErrorMessage>{message}</ErrorMessage>
         <Field id="delete_password" label="Enter your password to confirm" error={fieldError("password")}>

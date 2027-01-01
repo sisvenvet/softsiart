@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\TagController;
 use App\Http\Controllers\Api\V1\ToolController;
 use App\Http\Controllers\Api\V1\ToolImageController;
 use App\Http\Controllers\Api\V1\UserController;
+use App\Http\Controllers\Api\V1\UserEmailController;
 use App\Http\Controllers\Api\V1\UserPasswordController;
 use App\Http\Controllers\Api\V1\UserRoleController;
 use App\Http\Controllers\Api\V1\UserTwoFactorController;
@@ -51,6 +52,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['auth:sanctum', 'two-factor'])
 
         Route::get('users', [UserController::class, 'index'])->name('users.index');
         Route::put('users/{user}/role', [UserRoleController::class, 'update'])->name('users.role.update');
+        Route::put('users/{user}/email', [UserEmailController::class, 'update'])->middleware('throttle:6,1,current-password')->name('users.email.update');
 
         Route::get('admin/tools', [AdminToolController::class, 'index'])->name('admin.tools.index');
         Route::put('admin/tools/{tool}/status', [AdminToolController::class, 'update'])->name('admin.tools.status.update');

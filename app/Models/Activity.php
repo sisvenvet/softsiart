@@ -9,8 +9,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One line of the audit log. The subject's name is copied, so the line stays readable after a deletion.
+ * The email is the address of a deleted account, or the one a person had before it was changed.
  */
-#[Fillable(['user_id', 'tool_id', 'action', 'subject', 'details'])]
+#[Fillable(['user_id', 'tool_id', 'action', 'subject', 'details', 'email'])]
 class Activity extends Model
 {
     public const UPDATED_AT = null;
@@ -27,7 +28,7 @@ class Activity extends Model
         ];
     }
 
-    public static function record(User $user, ActivityAction $action, string $subject, ?Tool $tool = null, ?string $details = null): self
+    public static function record(User $user, ActivityAction $action, string $subject, ?Tool $tool = null, ?string $details = null, ?string $email = null): self
     {
         return self::create([
             'user_id' => $user->id,
@@ -35,6 +36,7 @@ class Activity extends Model
             'action' => $action,
             'subject' => $subject,
             'details' => $details,
+            'email' => $email,
         ]);
     }
 

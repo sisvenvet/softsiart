@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Api\V1;
 
+use App\Enums\ActivityAction;
 use App\Enums\UserRole;
+use App\Models\Activity;
 use App\Models\Category;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,6 +63,36 @@ class ActivityControllerTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.subject', 'Coding')
             ->assertJsonPath('data.0.user', null);
+    }
+
+    public function test_log_is_filtered_by_action(): void
+    {
+        $owner = User::factory()->owner()->create();
+        Activity::record($owner, ActivityAction::AccountDeleted, 'Sam', details: 'QA', email: 'sam@example.com');
+        Activity::record($owner, ActivityAction::CategoryCreated, 'Coding');
+
+        $this->actingAs($owner)
+            ->getJson('/api/v1/admin/activities?action=account_deleted')
+            ->assertOk()
+            ->assertJsonPath('data.*.subject', ['Sam'])
+            ->assertJsonPath('data.0.email', 'sam@example.com');
+        $this->getJson('/api/v1/admin/activities?action=unknown')
+            ->assertUnprocessable()
+            ->assertOnlyJsonValidationErrors('action');
+    }
+
+    public function test_email_of_a_deleted_account_can_be_registered_again(): void
+    {
+        Activity::record(User::factory()->owner()->create(), ActivityAction::AccountDeleted, 'Sam', email: 'sam@example.com');
+
+        $this->postJson('/api/v1/registration', [
+            'name' => 'Sam',
+            'email' => 'sam@example.com',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('users', ['email' => 'sam@example.com']);
     }
 
     public function test_returns_403_when_a_member_opens_the_log(): void

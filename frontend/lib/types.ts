@@ -125,9 +125,13 @@ export type Activity = {
     | "category_created"
     | "category_renamed"
     | "category_deleted"
-    | "role_changed";
+    | "role_changed"
+    | "email_changed"
+    | "account_deleted";
   subject: string;
   details: string | null;
+  /** The address of a deleted account, or the one before a change. */
+  email: string | null;
   /** Missing when the tool was deleted. */
   tool_id: number | null;
   user: Person | null;

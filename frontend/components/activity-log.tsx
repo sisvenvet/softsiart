@@ -16,6 +16,8 @@ const VERBS: Record<Activity["action"], string> = {
   category_renamed: "renamed the category",
   category_deleted: "deleted the category",
   role_changed: "changed the role of",
+  email_changed: "changed the email of",
+  account_deleted: "deleted their account",
 };
 
 export function ActivityLog() {
@@ -45,19 +47,24 @@ export function ActivityLog() {
   );
 }
 
-function Entry({ activity: { action, subject, details, tool_id, user, created_at } }: { activity: Activity }) {
+function Entry({ activity: { action, subject, details, email, tool_id, user, created_at } }: { activity: Activity }) {
+  // The person is gone, so the entry itself holds their name and role.
+  const accountDeleted = action === "account_deleted";
+
   return (
     <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm">
       <p className="min-w-0 break-words">
-        <span className="font-medium">{user?.name ?? "A former colleague"}</span> {VERBS[action]}{" "}
-        {tool_id ? (
+        <span className="font-medium">{accountDeleted ? subject : (user?.name ?? "A former colleague")}</span>{" "}
+        {VERBS[action]}{" "}
+        {accountDeleted ? null : tool_id ? (
           <Link href={`/tools/${tool_id}`} className="text-accent-dark underline">
             {subject}
           </Link>
         ) : (
           <span className="font-medium">{subject}</span>
         )}
-        {details && ` to ${details}`}
+        {action === "email_changed" && ` from ${email}`}
+        {details && (accountDeleted ? `(${details})` : ` to ${details}`)}
       </p>
       <time dateTime={created_at} className="text-muted">
         {new Date(created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
