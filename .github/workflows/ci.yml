@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend and API documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: softsiart_testing
+          POSTGRES_USER: softsiart
+          # The password from .env.example. This database only exists during the run.
+          POSTGRES_PASSWORD: change-me
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U softsiart -d softsiart_testing"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: "8.5"
+          extensions: pdo_pgsql, redis
+          coverage: none
+      - name: Install packages
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Prepare the settings
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+      - name: Every endpoint is described in docs/api.md
+        run: php artisan test --filter=ApiDocumentationTest
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: php artisan test
+      - name: Code style
+        if: ${{ !cancelled() }}
+        run: vendor/bin/pint --test
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install packages
+        run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: TypeScript
+        if: ${{ !cancelled() }}
+        # Next.js writes the types of its pages first.
+        run: npx next typegen && npx tsc --noEmit

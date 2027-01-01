@@ -2,7 +2,7 @@
 
 An internal platform where teams share, rate and recommend AI tools. Laravel is an API only, and Next.js is the whole interface. There is no Blade, Vite, Inertia or Vue.
 
-Read `README.md` for setup, roles and the API. People find starter prompts in `docs/ai-agents.md`.
+Read `README.md` for setup and roles, and the document for the part you change: `docs/api.md`, `docs/backend.md`, `docs/frontend.md` or `docs/telegram.md`. People find starter prompts in `docs/ai-agents.md`.
 
 ## Where things are
 
@@ -32,7 +32,7 @@ Also read `frontend/AGENTS.md` before changing the frontend: this Next.js versio
 - Call `CatalogCache::forget()` after anything that changes categories, or the number or status of tools.
 - Write to the activity log with `Activity::record()` when tools, categories or roles change.
 - Loading relations lazily throws an error outside production, so load them in the controller.
-- When a resource changes, change `frontend/lib/types.ts` too.
+- When a route, a validation rule or a resource changes, change `frontend/lib/types.ts` and `docs/api.md` too. `ApiDocumentationTest` fails if an address is missing from the first column of the tables there.
 - After a change in the frontend, refresh the data with a matcher from `frontend/lib/keys.ts`, and confirm with `toast()`. Ask with `confirm()` before deleting.
 - Write interface text in plain English. Every control needs a label that screen readers can read.
 - Migrations that were already pushed are never edited. Add a new one.

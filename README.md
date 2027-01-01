@@ -4,7 +4,7 @@ An internal platform where teams share the AI tools, libraries and applications 
 
 ![The dashboard for QA, with Kiwi among the tools recommended for that role](docs/for-you.png)
 
-**Contents:** [What it does](#what-it-does) · [Setup](#setup) · [Adding a tool](#adding-a-tool) · [Roles and permissions](#roles-and-permissions) · [Project structure](#project-structure) · [Tests](#tests) · [API](#api) · [Security](#security) · [Working with AI agents](docs/ai-agents.md)
+**Contents:** [What it does](#what-it-does) · [Setup](#setup) · [Adding a tool](#adding-a-tool) · [Roles and permissions](#roles-and-permissions) · [Tests](#tests) · [Documentation](#documentation) · [Known limitations](#known-limitations)
 
 ## What it does
 
@@ -98,18 +98,6 @@ Use `localhost` rather than `127.0.0.1`, otherwise login won't work.
 
 If a port is taken, set `APP_PORT`, `MAILPIT_PORT`, `MAILPIT_SMTP_PORT`, `REDIS_PORT` or `DB_PORT` in `.env`. If you change `FRONTEND_PORT`, also set `FRONTEND_URL=http://localhost:PORT` and `SANCTUM_STATEFUL_DOMAINS=localhost:PORT`. If your Linux user id isn't 1000, set `HOST_UID` and `HOST_GID`.
 
-### Codes in Telegram (optional)
-
-Telegram appears as a choice only after you connect a bot:
-
-1. In Telegram, open a chat with [@BotFather](https://t.me/BotFather), send `/newbot` and follow the steps.
-2. Put the bot's token and its username, without the `@`, in `.env` as `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME`. Never commit the token.
-3. Restart the queue, which sends the codes: `docker compose restart queue`.
-
-Use a bot of its own for this, without a webhook, because the app collects the bot's messages itself.
-
-Each person then connects Telegram in their profile: by opening the bot's link, by scanning a QR code with their phone, or by sending the bot the message shown there, which also works in Telegram Web.
-
 ### Without containers for PHP and Node
 
 With PHP 8.5 (`pdo_pgsql`, `redis`), Composer and Node.js 24 installed, you can run Laravel and Next.js directly:
@@ -152,7 +140,7 @@ Anyone with a role can share a tool:
 
 Owners' own tools are approved at once. If a tool is rejected, its creator can edit it, which sends it for review again. Sharing a link that is already in the list shows an error.
 
-To add tools to the demo data, use `database/seeders/DemoSeeder.php`. To add them from a program, use `POST /tools` in the [API](#api).
+To add tools to the demo data, use `database/seeders/DemoSeeder.php`. To add them from a program, use `POST /tools` in the [API](docs/api.md).
 
 ## Roles and permissions
 
@@ -162,7 +150,7 @@ The roles are Backend, Frontend, QA, Designer, Project manager, Product manager,
 
 | Action | No role | Member | Owner |
 |---|:-:|:-:|:-:|
-| Edit their profile, password and sign-in method | ✓ | ✓ | ✓ |
+| Edit their name, password and sign-in method | ✓ | ✓ | ✓ |
 | See approved tools | – | ✓ | ✓ |
 | Share a tool | – | ✓, after approval | ✓, at once |
 | Rate, comment on and recommend approved tools | – | ✓ | ✓ |
@@ -172,9 +160,10 @@ The roles are Backend, Frontend, QA, Designer, Project manager, Product manager,
 | Approve and reject tools | – | – | ✓ |
 | Manage categories | – | – | ✓ |
 | Give people roles | – | – | ✓, except to themselves |
-| See email addresses and the activity log | – | – | ✓ |
+| Change email addresses | – | – | ✓, also their own |
+| See email addresses, deleted accounts and the activity log | – | – | ✓ |
 
-**How it is enforced:** the `role` middleware in `routes/api.php` protects groups of routes, and the policies in `app/Policies` decide about each tool, category and comment. The frontend only hides what a person can't do.
+Laravel checks these permissions on every request. The frontend only hides what a person can't do.
 
 **The first owner** is created from the command line, after that person has registered:
 
@@ -182,23 +171,7 @@ The roles are Backend, Frontend, QA, Designer, Project manager, Product manager,
 docker compose exec app php artisan users:assign-role user@example.com owner
 ```
 
-**To add a role,** add it to `app/Enums/UserRole.php`, to `ROLES` in `frontend/lib/types.ts` and to `frontend/lib/role-home.ts`, and add a migration that inserts it into the `roles` table, which holds the roles a tool can be for.
-
-## Project structure
-
-```text
-app/                 Laravel: controllers, requests, resources, policies, models, services
-database/            Migrations, factories and demo data
-docker/              Images and settings for the containers
-docs/                Screenshots and the guide to working with AI agents
-frontend/app         Next.js pages
-frontend/components  The interface
-frontend/lib         API client, types and shared logic
-frontend/e2e         Browser tests
-routes/              API routes
-tests/               Backend tests
-AGENTS.md            Rules for AI agents that work on the code
-```
+To add a new role, see [docs/backend.md](docs/backend.md#adding-a-role).
 
 ## Tests
 
@@ -207,87 +180,26 @@ docker compose exec app php artisan test
 docker compose exec frontend npm run lint
 ```
 
-The backend tests use a separate `softsiart_testing` database, which Docker creates the first time it starts.
+GitHub runs these checks for every pull request and every push to `main`, as described in `.github/workflows/ci.yml`. They also fail if an API address is missing from [docs/api.md](docs/api.md).
 
-The browser tests click through the app with [Playwright](https://playwright.dev): signing in with each kind of code, registration, filters, modals, toasts, recommendations, ratings, comments and the admin panel. They run on your computer, not in Docker, and need Node.js 24, and PHP 8.5 with `pdo_sqlite`:
+There are also browser tests, which run on your computer instead of in Docker. See [docs/frontend.md](docs/frontend.md#checks-and-tests).
 
-```sh
-composer install
-cd frontend
-npm ci
-npx playwright install chromium
-npm run test:e2e
-```
+## Documentation
 
-They use the frontend on port 3000, or start it if it isn't running. Laravel runs separately with a temporary database, so your data, Redis and Mailpit are left alone. Answers from Telegram are simulated.
-
-## API
-
-All paths start with `/api/v1`.
-
-| Method and path | Purpose |
+| Document | What it covers |
 |---|---|
-| `POST /registration` | Create an account |
-| `POST /session`, `DELETE /session` | Sign in, sign out |
-| `POST`, `PUT /two-factor-challenge` | Finish signing in with a code, send a new one |
-| `POST /password-reset-link`, `POST /password-reset` | Email a reset link, set a new password |
-| `GET`, `PATCH`, `DELETE /user` | View, edit or delete your account |
-| `PUT /user/password` | Change your password |
-| `GET`, `POST`, `PUT /user/two-factor` | List the methods for sign-in codes, start setting one up, finish |
-| `GET /tools` | List tools: `search`, `type`, `category`, `role`, `tag`, `recommended_for`, `sort`, `per_page`, `page` |
-| `POST /tools` | Share a tool |
-| `GET`, `PUT`, `PATCH`, `DELETE /tools/{id}` | View, edit or delete a tool |
-| `GET /tools/{id}/recommendations` | Who recommends it, and why |
-| `PUT`, `DELETE /tools/{id}/recommendation` | Save or withdraw your recommendation |
-| `PUT`, `DELETE /tools/{id}/rating` | Save or remove your rating, a `score` from 1 to 5 |
-| `GET`, `POST /tools/{id}/comments`, `DELETE /tools/{id}/comments/{comment}` | Read, write or delete comments |
-| `POST /tools/{id}/images`, `GET`, `DELETE /tools/{id}/images/{image}` | Add, open or delete a screenshot |
-| `GET /tags` | List the tags in use |
-| `GET /roles` | List the roles a tool can be for |
-| `GET /categories` | List categories |
-| `POST /categories`, `PUT`, `DELETE /categories/{id}` | Manage categories (owners) |
-| `GET /users`, `PUT /users/{id}/role` | Manage people's roles (owners) |
-| `GET /admin/tools` | List tools with any `status`, with the same filters as `/tools` (owners) |
-| `PUT /admin/tools/{id}/status` | Approve or reject a tool (owners) |
-| `GET /admin/activities` | Who did what (owners) |
-
-## Login with Laravel Breeze
-
-Login started from [Laravel Breeze](https://github.com/laravel/breeze), which generates ready-made authentication code inside the project. That code was then adapted for a separate Next.js frontend:
-
-- **Kept from Breeze:** the login check in `app/Http/Requests/Auth/LoginRequest.php`, which also blocks further attempts for a short time after five wrong passwords.
-- **Rewritten as an API, following Breeze's logic:** registration, sign-out, password reset, profile and account deletion.
-- **Replaced:** Breeze's Vue pages, with pages in Next.js.
-- **Added:** Laravel Sanctum, which recognises the signed-in person through a secure session cookie, and roles assigned by an owner.
-
-Breeze is a development dependency, because it only generates code and isn't needed while the app runs. Don't run `php artisan breeze:install` again: it can overwrite the adapted files.
-
-## Security
-
-- New accounts have no access until an owner gives them a role, and a role can't be set through registration or the profile.
-- Signing in always takes a second step, also right after registering: a six-digit code. It comes by **email** until the person chooses **Google Authenticator** (or a similar app) or **Telegram** in their profile. Someone without their phone can get the code by email instead.
-- Codes by email and Telegram work for 10 minutes, only in the browser that asked for them. Codes from an app work once, and the app's secret is stored encrypted. After five wrong codes, the person has to wait. Changing the method takes the password.
-- The `role` middleware protects the routes by role, for example `role:owner` for the admin panel. Policies then decide about each tool.
-- Laravel checks permissions on every request. The frontend only hides what a user can't do.
-- Changes need a CSRF token, passwords are hashed, and login attempts, registrations and API requests are limited.
-- Screenshots are checked by content, stored privately and shown only to signed-in people with a role. Raw HTML and script links are removed from Markdown.
-- Tool links must start with `http` or `https`, so a link can't run a script.
-- Changing a password signs out the person's other devices. The registration and password reset pages do reveal whether an email has an account, so that people notice a mistyped address.
-- Colleagues see each other's names and roles. Only owners see email addresses.
-
-## Caching
-
-`app/Services/CatalogCache.php` keeps the categories, with their numbers of tools, and the tool counts by status in Redis. Changing a category or tool clears them, and they expire after 10 minutes in any case. Request limits are counted in Redis too.
-
-## Working with AI agents
-
-The project was built with Claude Code. [docs/ai-agents.md](docs/ai-agents.md) describes how AI was used, how agents are set up here, and prompts to start the next session with. The rules for agents are in [AGENTS.md](AGENTS.md).
+| [docs/api.md](docs/api.md) | Every address, with fields, examples, errors and limits |
+| [docs/backend.md](docs/backend.md) | Laravel: components, database, signing in, permissions, security and caching |
+| [docs/frontend.md](docs/frontend.md) | Next.js: pages, components, loading data and browser tests |
+| [docs/telegram.md](docs/telegram.md) | Sign-in codes in Telegram (optional) |
+| [docs/ai-agents.md](docs/ai-agents.md) | How AI was used, and prompts to start an agent with |
+| [AGENTS.md](AGENTS.md) | Rules for AI agents that work on the code |
 
 ## Known limitations
 
 - Emails go to Mailpit, not to real inboxes, until a mail service is set up.
 - The containers are for development. Hosting the app publicly needs a production setup with HTTPS.
-- Codes by email go to the address in the profile. Without another method, someone who saves a mistyped address and signs out can't get back in without help from someone with access to the database.
+- New email addresses aren't checked with a code. If someone can't sign in because theirs is mistyped, an owner can correct it under **Admin → People**.
 - Comments can be deleted but not edited.
-- The activity log covers tools, categories and roles changed in the app, not ratings, comments or commands such as `users:assign-role`.
+- The activity log covers tools, categories and roles changed in the app, and deleted accounts, not ratings, comments or commands such as `users:assign-role`.
 - Anyone who can reach the site can register, although they see nothing until they get a role.

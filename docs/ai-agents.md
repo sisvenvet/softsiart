@@ -99,7 +99,7 @@ and run all tests afterwards.
 ### End of a session
 
 ```text
-Update README.md and AGENTS.md if today's changes made them outdated.
+Update README.md, AGENTS.md and the files in docs/ if today's changes made them outdated.
 Summarise what was done, what is unfinished, and what to do next.
 Suggest a commit message, but don't commit.
 ```
