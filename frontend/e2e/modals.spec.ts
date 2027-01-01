@@ -74,6 +74,9 @@ test("an owner shares, edits and deletes a tool", async ({ page, signIn }) => {
 test("an owner adds, renames and deletes a category", async ({ page, signIn }) => {
   await signIn("owner@example.com");
   await page.goto("/admin/categories");
+  await page.getByLabel("New category").fill("Дизайн");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText("Use only Latin letters in the category name, such as Design.")).toBeVisible();
   await page.getByLabel("New category").fill("E2E Cat");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(toast(page, "E2E Cat added.")).toBeVisible();

@@ -8,6 +8,7 @@ use App\Models\Tool;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class CategoryControllerTest extends TestCase
@@ -58,13 +59,31 @@ class CategoryControllerTest extends TestCase
         $this->assertSame(['Coding'], Category::pluck('name')->all());
     }
 
-    public function test_owner_creates_a_category_with_a_slug_from_a_cyrillic_name(): void
+    public function test_owner_creates_a_category_with_a_slug_from_its_name(): void
     {
         $this->actingAs(User::factory()->owner()->create())
-            ->postJson('/api/v1/categories', ['name' => 'Дизайн'])
-            ->assertCreated()
-            ->assertJsonPath('data.slug', 'dizain');
-        $this->assertDatabaseHas('categories', ['name' => 'Дизайн', 'slug' => 'dizain']);
+            ->postJson('/api/v1/categories', ['name' => 'CI/CD & Café 2'])
+            ->assertCreated();
+
+        $this->assertDatabaseHas('categories', ['name' => 'CI/CD & Café 2', 'slug' => 'cicd-cafe-2']);
+    }
+
+    #[TestWith(['Дизайн'])]
+    #[TestWith(['Сoding'])]
+    public function test_returns_422_when_a_name_has_cyrillic_letters(string $name): void
+    {
+        $category = Category::factory()->create(['name' => 'Testing']);
+        $error = ['name' => 'Use only Latin letters in the category name, such as Design.'];
+
+        $this->actingAs(User::factory()->owner()->create());
+        $this->postJson('/api/v1/categories', ['name' => $name])
+            ->assertUnprocessable()
+            ->assertOnlyJsonValidationErrors($error);
+        $this->putJson("/api/v1/categories/{$category->id}", ['name' => $name])
+            ->assertUnprocessable()
+            ->assertOnlyJsonValidationErrors($error);
+
+        $this->assertSame(['Testing'], Category::pluck('name')->all());
     }
 
     public function test_returns_422_when_the_name_matches_an_existing_category(): void

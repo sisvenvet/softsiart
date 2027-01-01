@@ -23,14 +23,24 @@ class CategoryRequest extends FormRequest
     }
 
     /**
-     * Get the validation rules that apply to the request.
+     * The pattern finds letters from any alphabet other than Latin, such as Cyrillic.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'name' => ['bail', 'required', 'string', 'max:255', $this->uniqueSlug(...)],
+            'name' => ['bail', 'required', 'string', 'max:255', 'not_regex:/[^\P{L}\p{Latin}]/u', $this->uniqueSlug(...)],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'name.not_regex' => 'Use only Latin letters in the category name, such as Design.',
         ];
     }
 
