@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, type SubmitEvent } from "react";
-import useSWR, { useSWRConfig } from "swr";
+import { useState } from "react";
+import useSWR from "swr";
 import { api } from "@/lib/api";
-import { ROLES, type Activity, type Page, type Role, type User } from "@/lib/types";
+import { ROLES, type Page, type Role, type User } from "@/lib/types";
 import { useSubmit } from "@/lib/use-submit";
 import { useMember } from "./app-shell";
-import { Dialog, useFeedback } from "./feedback";
-import { PasswordInput } from "./password-input";
-import { ErrorMessage, Field, Loading, PageTitle, Pager } from "./ui";
+import { DeletedAccounts } from "./deleted-accounts";
+import { EmailDialog } from "./email-dialog";
+import { useFeedback } from "./feedback";
+import { ErrorMessage, Loading, PageTitle, Pager } from "./ui";
 
 export function People() {
   const [page, setPage] = useState(1);
@@ -37,105 +38,6 @@ export function People() {
       )}
       <DeletedAccounts />
     </>
-  );
-}
-
-function EmailDialog({
-  user,
-  onChanged,
-  onClose,
-}: {
-  user: User;
-  onChanged: () => Promise<unknown>;
-  onClose: () => void;
-}) {
-  const { mutate } = useSWRConfig();
-  const { busy, submit, fieldError, message } = useSubmit();
-  const { toast } = useFeedback();
-
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const body = Object.fromEntries(new FormData(event.currentTarget));
-
-    submit(async () => {
-      await api(`/users/${user.id}/email`, { method: "PUT", body });
-      // Owners can change their own address here too.
-      await Promise.all([onChanged(), mutate("/user")]);
-      onClose();
-      toast(`Email of ${user.name} changed.`);
-    });
-  }
-
-  return (
-    <Dialog title={`Change email of ${user.name}`} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <ErrorMessage>{message}</ErrorMessage>
-        <p className="text-sm">
-          {user.name} signs in with this address, and gets codes and password links there. Check it carefully and
-          tell them about the change.
-        </p>
-        <Field id="new_email" label="New email" error={fieldError("email")}>
-          <input
-            id="new_email"
-            name="email"
-            type="email"
-            className="input"
-            autoComplete="off"
-            defaultValue={user.email}
-            maxLength={255}
-            required
-          />
-        </Field>
-        <Field id="owner_password" label="Your own password" error={fieldError("password")}>
-          <PasswordInput id="owner_password" name="password" autoComplete="current-password" required />
-        </Field>
-        <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" className="btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn btn-primary" disabled={busy}>
-            Change email
-          </button>
-        </div>
-      </form>
-    </Dialog>
-  );
-}
-
-/** People who deleted their own account. Only their name, email and last role are kept. */
-function DeletedAccounts() {
-  const [page, setPage] = useState(1);
-  const { data, error } = useSWR<Page<Activity>, Error>(`/admin/activities?action=account_deleted&page=${page}`);
-
-  return (
-    <section className="mt-10">
-      <h2 className="mb-4 text-lg font-semibold">Deleted accounts{data && ` (${data.meta.total})`}</h2>
-      {error ? (
-        <ErrorMessage>{error.message}</ErrorMessage>
-      ) : !data ? (
-        <Loading />
-      ) : data.data.length === 0 ? (
-        <p className="text-sm text-muted">Nobody has deleted their account.</p>
-      ) : (
-        <>
-          <ul className="panel divide-y divide-line py-0">
-            {data.data.map(({ id, subject, details, email, created_at }) => (
-              <li key={id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div className="min-w-0">
-                  <p className="font-medium break-words">{subject}</p>
-                  {email && <p className="text-sm break-all text-muted">{email}</p>}
-                  <p className="text-sm text-muted">
-                    {details}, deleted on {new Date(created_at).toLocaleDateString("en-GB", { dateStyle: "long" })}
-                  </p>
-                </div>
-                <span className="chip chip-danger">Deleted</span>
-              </li>
-            ))}
-          </ul>
-          <Pager page={data.meta.current_page} lastPage={data.meta.last_page} onChange={setPage} />
-        </>
-      )}
-    </section>
   );
 }
 

@@ -17,15 +17,21 @@ class UserEmailController extends Controller
      */
     public function update(UserEmailRequest $request, User $user): UserResource
     {
-        DB::transaction(function () use ($request, $user): void {
-            $oldEmail = $user->email;
-            $user->fill(['email' => $request->validated('email')]);
+        $oldEmail = $user->email;
+        $user->fill(['email' => $request->validated('email')]);
 
-            if ($user->isDirty('email')) {
+        if ($user->isDirty('email')) {
+            DB::transaction(function () use ($request, $user, $oldEmail): void {
                 $user->forceFill(['email_verified_at' => null])->save();
-                Activity::record($request->user(), ActivityAction::EmailChanged, $user->name, details: $user->email, email: $oldEmail);
-            }
-        });
+                Activity::record(
+                    $request->user(),
+                    ActivityAction::EmailChanged,
+                    $user->name,
+                    details: $user->email,
+                    email: $oldEmail,
+                );
+            });
+        }
 
         return new UserResource($user);
     }

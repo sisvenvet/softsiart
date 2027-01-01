@@ -49,7 +49,7 @@ Pages in `app/(app)` are wrapped in `AppShell`, which finds out who is signed in
 | `tool-status.tsx` | The status, and the buttons to approve and reject |
 | `rating.tsx`, `comments.tsx`, `recommendations.tsx` | What colleagues think of a tool |
 | `dashboard.tsx`, `landing.tsx` | The first page, with and without an account |
-| `admin-*.tsx`, `people.tsx`, `category-manager.tsx`, `activity-log.tsx` | The admin panel |
+| `admin-*.tsx`, `people.tsx`, `email-dialog.tsx`, `deleted-accounts.tsx`, `category-manager.tsx`, `activity-log.tsx` | The admin panel |
 | `two-factor*.tsx`, `auth-form.tsx`, `password-*.tsx` | Signing in, codes and passwords |
 
 ## Loading and saving data
