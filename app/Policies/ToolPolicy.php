@@ -31,6 +31,16 @@ class ToolPolicy
         return $user->isMember() && $tool->status === ToolStatus::Approved;
     }
 
+    public function rate(User $user, Tool $tool): bool
+    {
+        return $this->recommend($user, $tool);
+    }
+
+    public function comment(User $user, Tool $tool): bool
+    {
+        return $this->recommend($user, $tool);
+    }
+
     public function review(User $user, Tool $tool): bool
     {
         return $user->isOwner();

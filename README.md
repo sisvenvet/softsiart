@@ -2,7 +2,9 @@
 
 An internal platform where teams share the AI tools, libraries and applications they discover, and recommend them to colleagues by role.
 
-![Tools recommended for the signed-in user's role](docs/for-you.png)
+![The dashboard for QA, with Kiwi among the tools recommended for that role](docs/for-you.png)
+
+**Contents:** [What it does](#what-it-does) · [Setup](#setup) · [Adding a tool](#adding-a-tool) · [Roles and permissions](#roles-and-permissions) · [Project structure](#project-structure) · [Tests](#tests) · [API](#api) · [Security](#security) · [Working with AI agents](docs/ai-agents.md)
 
 ## What it does
 
@@ -10,21 +12,17 @@ An internal platform where teams share the AI tools, libraries and applications 
 - **Categorise** each tool in one to five categories. Owners can add a new category without leaving the form.
 - **Choose who a tool is for** by linking it to one or more roles.
 - **Recommend** a tool for one or more roles, with a note explaining why.
+- **Rate** a tool from 1 to 5 stars, and change or remove your rating at any time.
+- **Comment** on a tool. People can delete their own comments, and owners any comment.
 - **Tag** a tool with your own words, such as `chat` or `code review`.
-- **Find tools** by searching, filtering by type, category, role or tag, and sorting by most recommended.
+- **Find tools** by searching, filtering by type, category, role or tag, and sorting by most recommended or highest rated.
 - **Approve new tools** before colleagues see them. Until then, only the person who shared a tool and owners see it. Owners' own tools are approved at once, and a rejected tool is reviewed again after its creator edits it.
 - **Manage everything in an admin panel** for owners: tools with filters by status, category and role, categories, people, and a log of who did what.
 - **Start from a dashboard for your role**, with a greeting, buttons for your kind of work and the tools most recommended to you. The buttons for each role are listed in `frontend/lib/role-home.ts`.
 
-![All tools with search and filters](docs/all-tools.png)
+![All tools with search and filters, with Kiwi first](docs/all-tools.png)
 
-### Roles
-
-| Role | Access |
-|---|---|
-| No role yet | Only a "Waiting for access" page |
-| Backend, Frontend, QA, Designer, Project manager, Product manager, Data scientist | See, share and recommend tools; edit and delete their own |
-| Owner | All of the above for any tool, plus the admin panel: approving tools, categories, people's roles and the activity log |
+![The page of the tool Kiwi, with its rating, comments and recommendations](docs/tool.png)
 
 ## Technology
 
@@ -38,15 +36,24 @@ The browser only talks to Next.js, which passes `/api` requests on to Laravel. T
 
 ## Setup
 
-You only need Docker with Compose.
+You only need Git and Docker with Compose.
 
 ```sh
+git clone https://github.com/sisvenvet/softsiart.git
+cd softsiart
 cp .env.example .env
+```
+
+Set your own `DB_PASSWORD` in `.env` now, because the database keeps the password from its first start. Then:
+
+```sh
 docker compose up -d --wait --build
 docker compose exec app php artisan db:seed
 ```
 
-Set your own `DB_PASSWORD` in `.env` before the second step. The first start takes longer, because it also installs the PHP and Node packages, creates the app key and runs the migrations.
+The first start takes a few minutes, because it also installs the PHP and Node packages, creates the app key and runs the migrations. The last command adds the categories and the [demo accounts](#demo-accounts).
+
+To try it, open <http://localhost:3000>, sign in as `owner@example.com` with the password `password`, and take the code from the email in Mailpit at <http://localhost:8025>.
 
 | Address | What it is |
 |---|---|
@@ -55,6 +62,18 @@ Set your own `DB_PASSWORD` in `.env` before the second step. The first start tak
 | <http://localhost:8000> | Laravel, which sends you to the app |
 
 Use `localhost` rather than `127.0.0.1`, otherwise login won't work.
+
+### Everyday commands
+
+| Command | What it does |
+|---|---|
+| `docker compose up -d --wait` | Start the project |
+| `docker compose stop` | Stop it and keep the data |
+| `docker compose ps` | Show whether each container is healthy |
+| `docker compose logs -f app frontend` | Follow the logs |
+| `docker compose exec app php artisan migrate` | Update the database after pulling new code |
+| `docker compose restart queue` | Load new code or settings into the queue worker |
+| `docker compose down -v` | Remove the containers **and delete the database** |
 
 ### Containers
 
@@ -68,6 +87,15 @@ Use `localhost` rather than `127.0.0.1`, otherwise login won't work.
 | `postgres` | Database |
 | `redis` | Cache |
 
+### If something doesn't work
+
+- **"Set DB_PASSWORD in .env":** the `.env` file or the password in it is missing.
+- **"password authentication failed":** `DB_PASSWORD` changed after the first start. Put the old one back, or delete the database with `docker compose down -v` and start again.
+- **Signing in returns you to the login page:** open `localhost`, not `127.0.0.1`.
+- **A code doesn't arrive:** check Mailpit, then `docker compose logs queue`.
+- **"Undefined table":** run the migrations with the command above.
+- **A container isn't healthy:** read its logs, for example `docker compose logs app`.
+
 If a port is taken, set `APP_PORT`, `MAILPIT_PORT`, `MAILPIT_SMTP_PORT`, `REDIS_PORT` or `DB_PORT` in `.env`. If you change `FRONTEND_PORT`, also set `FRONTEND_URL=http://localhost:PORT` and `SANCTUM_STATEFUL_DOMAINS=localhost:PORT`. If your Linux user id isn't 1000, set `HOST_UID` and `HOST_GID`.
 
 ### Codes in Telegram (optional)
@@ -79,6 +107,8 @@ Telegram appears as a choice only after you connect a bot:
 3. Restart the queue, which sends the codes: `docker compose restart queue`.
 
 Use a bot of its own for this, without a webhook, because the app collects the bot's messages itself.
+
+Each person then connects Telegram in their profile: by opening the bot's link, by scanning a QR code with their phone, or by sending the bot the message shown there, which also works in Telegram Web.
 
 ### Without containers for PHP and Node
 
@@ -110,10 +140,64 @@ The password for all of them is `password`. They are never created in production
 | `product-manager@example.com` | Product manager |
 | `data-scientist@example.com` | Data scientist |
 
-To make a registered user an owner without the demo accounts:
+## Adding a tool
+
+Anyone with a role can share a tool:
+
+1. Sign in and press **Share a tool** on the dashboard or under **All tools**.
+2. Fill in the **name**, **type**, **link** and **what it does**, and choose one to five **categories**.
+3. Add what helps colleagues, if you like: how to use it, real examples, documentation, screenshots, a video link, difficulty, tags, and the roles it is for. Examples and documentation can use Markdown.
+4. Save. The tool is now **pending**, and only you and owners see it.
+5. An owner opens **Admin**, filters by **Pending**, and approves or rejects it. Once approved, everyone with a role sees it and can rate it, comment on it and recommend it.
+
+Owners' own tools are approved at once. If a tool is rejected, its creator can edit it, which sends it for review again. Sharing a link that is already in the list shows an error.
+
+To add tools to the demo data, use `database/seeders/DemoSeeder.php`. To add them from a program, use `POST /tools` in the [API](#api).
+
+## Roles and permissions
+
+Every account has one role or none. New accounts have none and see only a "Waiting for access" page, until an owner gives them a role under **Admin → People**.
+
+The roles are Backend, Frontend, QA, Designer, Project manager, Product manager, Data scientist and Owner. All except Owner have the same permissions. They differ in the dashboard and in which recommendations come first.
+
+| Action | No role | Member | Owner |
+|---|:-:|:-:|:-:|
+| Edit their profile, password and sign-in method | ✓ | ✓ | ✓ |
+| See approved tools | – | ✓ | ✓ |
+| Share a tool | – | ✓, after approval | ✓, at once |
+| Rate, comment on and recommend approved tools | – | ✓ | ✓ |
+| Edit and delete a tool | – | Their own | Any |
+| Delete a comment | – | Their own | Any |
+| See pending and rejected tools | – | Their own | Any |
+| Approve and reject tools | – | – | ✓ |
+| Manage categories | – | – | ✓ |
+| Give people roles | – | – | ✓, except to themselves |
+| See email addresses and the activity log | – | – | ✓ |
+
+**How it is enforced:** the `role` middleware in `routes/api.php` protects groups of routes, and the policies in `app/Policies` decide about each tool, category and comment. The frontend only hides what a person can't do.
+
+**The first owner** is created from the command line, after that person has registered:
 
 ```sh
-php artisan users:assign-role user@example.com owner
+docker compose exec app php artisan users:assign-role user@example.com owner
+```
+
+**To add a role,** add it to `app/Enums/UserRole.php`, to `ROLES` in `frontend/lib/types.ts` and to `frontend/lib/role-home.ts`, and add a migration that inserts it into the `roles` table, which holds the roles a tool can be for.
+
+## Project structure
+
+```text
+app/                 Laravel: controllers, requests, resources, policies, models, services
+database/            Migrations, factories and demo data
+docker/              Images and settings for the containers
+docs/                Screenshots and the guide to working with AI agents
+frontend/app         Next.js pages
+frontend/components  The interface
+frontend/lib         API client, types and shared logic
+frontend/e2e         Browser tests
+routes/              API routes
+tests/               Backend tests
+AGENTS.md            Rules for AI agents that work on the code
 ```
 
 ## Tests
@@ -125,7 +209,7 @@ docker compose exec frontend npm run lint
 
 The backend tests use a separate `softsiart_testing` database, which Docker creates the first time it starts.
 
-The browser tests click through the app with [Playwright](https://playwright.dev): signing in with each kind of code, registration, filters, modals, toasts, recommendations and the admin panel. They run on your computer, not in Docker, and need Node.js 24, and PHP 8.5 with `pdo_sqlite`:
+The browser tests click through the app with [Playwright](https://playwright.dev): signing in with each kind of code, registration, filters, modals, toasts, recommendations, ratings, comments and the admin panel. They run on your computer, not in Docker, and need Node.js 24, and PHP 8.5 with `pdo_sqlite`:
 
 ```sh
 composer install
@@ -155,6 +239,8 @@ All paths start with `/api/v1`.
 | `GET`, `PUT`, `PATCH`, `DELETE /tools/{id}` | View, edit or delete a tool |
 | `GET /tools/{id}/recommendations` | Who recommends it, and why |
 | `PUT`, `DELETE /tools/{id}/recommendation` | Save or withdraw your recommendation |
+| `PUT`, `DELETE /tools/{id}/rating` | Save or remove your rating, a `score` from 1 to 5 |
+| `GET`, `POST /tools/{id}/comments`, `DELETE /tools/{id}/comments/{comment}` | Read, write or delete comments |
 | `POST /tools/{id}/images`, `GET`, `DELETE /tools/{id}/images/{image}` | Add, open or delete a screenshot |
 | `GET /tags` | List the tags in use |
 | `GET /roles` | List the roles a tool can be for |
@@ -193,24 +279,15 @@ Breeze is a development dependency, because it only generates code and isn't nee
 
 `app/Services/CatalogCache.php` keeps the categories, with their numbers of tools, and the tool counts by status in Redis. Changing a category or tool clears them, and they expire after 10 minutes in any case. Request limits are counted in Redis too.
 
-## How AI was used
+## Working with AI agents
 
-The project was built with [Claude Code](https://claude.com/claude-code) as an assistant. Laravel Boost gave it guidelines for this Laravel version.
-
-**The person** set the goal, chose the direction and approved each stage: Next.js instead of the starter's Vue pages, PostgreSQL instead of SQLite, the order of work, and what to commit.
-
-**The AI** compared the starter project with the task, proposed a plan, wrote the code and tests, and checked the result in a real browser.
-
-Running and testing the work, not just generating it, caught problems such as these:
-
-- Search ignored letter case only for Latin letters on SQLite, and would have become case-sensitive on PostgreSQL. It now works for Cyrillic too, and a test covers it.
-- PostgreSQL rejects a tool address with a non-numeric ID, which could have caused a server error. It now returns "not found".
-- The limit on sign-ups and password resets was shared by the whole company, because Laravel sees every visitor through Next.js. It now applies to each email address.
+The project was built with Claude Code. [docs/ai-agents.md](docs/ai-agents.md) describes how AI was used, how agents are set up here, and prompts to start the next session with. The rules for agents are in [AGENTS.md](AGENTS.md).
 
 ## Known limitations
 
 - Emails go to Mailpit, not to real inboxes, until a mail service is set up.
 - The containers are for development. Hosting the app publicly needs a production setup with HTTPS.
 - Codes by email go to the address in the profile. Without another method, someone who saves a mistyped address and signs out can't get back in without help from someone with access to the database.
-- The activity log covers tools, categories and roles changed in the app, not commands such as `users:assign-role`.
+- Comments can be deleted but not edited.
+- The activity log covers tools, categories and roles changed in the app, not ratings, comments or commands such as `users:assign-role`.
 - Anyone who can reach the site can register, although they see nothing until they get a role.

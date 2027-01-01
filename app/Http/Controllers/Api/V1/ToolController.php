@@ -37,12 +37,14 @@ class ToolController extends Controller
         $tools = Tool::query()
             ->with($this->relationsFor($user))
             ->withCount($this->countsFor($user))
+            ->withAvg('ratings', 'score')
             ->listedFor($user)
             ->filter($request->validated());
 
         match ($request->validated('sort')) {
             'name' => $tools->orderBy('name'),
             'recommended' => $tools->mostRecommended($request->enum('recommended_for', UserRole::class)),
+            'rating' => $tools->highestRated(),
             default => $tools->latest(),
         };
 
@@ -139,12 +141,12 @@ class ToolController extends Controller
     private function toolResource(Tool $tool, User $user): ToolResource
     {
         return new ToolResource(
-            $tool->load($this->relationsFor($user))->loadCount($this->countsFor($user))
+            $tool->load($this->relationsFor($user))->loadCount($this->countsFor($user))->loadAvg('ratings', 'score')
         );
     }
 
     /**
-     * Only the user's own recommendation is loaded; the full list has its own endpoint.
+     * Only the user's own recommendation and rating are loaded. The full list of recommendations has its own endpoint.
      *
      * @return array<int|string, string|Closure>
      */
@@ -157,6 +159,7 @@ class ToolController extends Controller
             'images',
             'creator',
             'recommendations' => fn (Relation $query) => $query->whereBelongsTo($user),
+            'ratings' => fn (Relation $query) => $query->whereBelongsTo($user),
         ];
     }
 
@@ -167,6 +170,7 @@ class ToolController extends Controller
     {
         return [
             'recommendations',
+            'ratings',
             'recommendations as recommended_for_my_role_count' => fn (Builder $query) => $query->forRole($user->role),
         ];
     }

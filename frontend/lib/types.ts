@@ -73,6 +73,14 @@ export type Recommendation = {
   updated_at: string;
 };
 
+export type Comment = {
+  id: number;
+  body: string;
+  user?: Person;
+  can: { delete: boolean };
+  created_at: string;
+};
+
 export type Tool = {
   id: number;
   name: string;
@@ -98,6 +106,10 @@ export type Tool = {
   recommendations_count: number;
   recommended_for_my_role_count: number;
   my_recommendation: Recommendation | null;
+  ratings_count: number;
+  /** From 1 to 5, or null until someone rates the tool. */
+  average_rating: number | null;
+  my_rating: number | null;
   can: { update: boolean; delete: boolean; review: boolean };
   created_at: string;
 };

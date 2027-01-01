@@ -3,7 +3,9 @@
 use App\Http\Controllers\Api\V1\ActivityController;
 use App\Http\Controllers\Api\V1\AdminToolController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\CurrentUserController;
+use App\Http\Controllers\Api\V1\RatingController;
 use App\Http\Controllers\Api\V1\RecommendationController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\TagController;
@@ -35,6 +37,9 @@ Route::prefix('v1')->name('api.v1.')->middleware(['auth:sanctum', 'two-factor'])
         Route::get('tools/{tool}/recommendations', [RecommendationController::class, 'index'])->name('tools.recommendations.index');
         Route::put('tools/{tool}/recommendation', [RecommendationController::class, 'update'])->name('tools.recommendation.update');
         Route::delete('tools/{tool}/recommendation', [RecommendationController::class, 'destroy'])->name('tools.recommendation.destroy');
+        Route::put('tools/{tool}/rating', [RatingController::class, 'update'])->name('tools.rating.update');
+        Route::delete('tools/{tool}/rating', [RatingController::class, 'destroy'])->name('tools.rating.destroy');
+        Route::apiResource('tools.comments', CommentController::class)->only(['index', 'store', 'destroy'])->scoped();
 
         Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
         Route::get('tags', [TagController::class, 'index'])->name('tags.index');

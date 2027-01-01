@@ -39,7 +39,7 @@ function Welcome() {
         Your role is <strong className="font-semibold">{ROLES[role]}</strong>.{" "}
         {role === "owner"
           ? "You can manage every tool, the categories and people's roles."
-          : "You can share and recommend tools, and edit the ones you shared."}
+          : "You can share, rate and recommend tools, and edit the ones you shared."}
       </p>
       <nav aria-label="Quick actions" className="mt-6 flex flex-wrap gap-3">
         <ShareToolButton />

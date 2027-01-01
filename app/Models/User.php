@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\TwoFactorMethod;
 use App\Enums\UserRole;
 use App\Notifications\QueuedResetPassword;

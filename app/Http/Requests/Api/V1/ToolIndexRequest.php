@@ -33,7 +33,7 @@ class ToolIndexRequest extends FormRequest
             'role' => ['nullable', 'string', 'max:255'],
             'tag' => ['nullable', 'string', 'max:50'],
             'recommended_for' => ['nullable', Rule::enum(UserRole::class)],
-            'sort' => ['nullable', Rule::in(['newest', 'name', 'recommended'])],
+            'sort' => ['nullable', Rule::in(['newest', 'name', 'recommended', 'rating'])],
             'per_page' => ['nullable', 'integer', 'between:1,50'],
         ];
     }

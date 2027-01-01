@@ -5,6 +5,7 @@ import { useState } from "react";
 import useSWR from "swr";
 import { ROLES, TOOL_TYPES, type Category, type Item, type Page, type Tag, type Tool, type ToolRole } from "@/lib/types";
 import { useUrlFilters } from "@/lib/use-url-filters";
+import { FilterSelects } from "./filter-selects";
 import { ToolGrid } from "./tool-card";
 import { ShareToolButton } from "./tool-dialog";
 import { ErrorMessage, Loading, PageTitle, Pager } from "./ui";
@@ -56,6 +57,7 @@ export function ToolList() {
       all: "Newest",
       options: [
         ["recommended", "Most recommended"],
+        ["rating", "Highest rated"],
         ["name", "Name"],
       ],
     },
@@ -65,11 +67,7 @@ export function ToolList() {
 
   return (
     <>
-      <PageTitle
-        action={<ShareToolButton />}
-      >
-        All tools
-      </PageTitle>
+      <PageTitle action={<ShareToolButton />}>All tools</PageTitle>
       <div className="panel mb-6 space-y-3">
         <form
           role="search"
@@ -109,26 +107,7 @@ export function ToolList() {
           id="filters"
           className={`gap-3 sm:grid sm:grid-cols-3 lg:grid-cols-6 ${showFilters ? "grid" : "hidden"}`}
         >
-          {filters.map(({ name, label, all, options }) => (
-            <div key={name}>
-              <label htmlFor={`filter-${name}`} className="mb-1 block text-sm font-medium">
-                {label}
-              </label>
-              <select
-                id={`filter-${name}`}
-                className="input"
-                value={params.get(name) ?? ""}
-                onChange={(event) => change(name, event.target.value)}
-              >
-                <option value="">{all}</option>
-                {options.map(([value, text]) => (
-                  <option key={value} value={value}>
-                    {text}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ))}
+          <FilterSelects filters={filters} params={params} onChange={change} />
         </div>
       </div>
       {error ? (

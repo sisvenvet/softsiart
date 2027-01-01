@@ -3,10 +3,6 @@
 namespace App\Services;
 
 use App\Models\User;
-use BaconQrCode\Renderer\Image\SvgImageBackEnd;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use BaconQrCode\Writer;
 use Illuminate\Database\Eloquent\Builder;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -17,7 +13,7 @@ class AuthenticatorApp
 {
     private const string ISSUER = 'AI toolbox';
 
-    public function __construct(private Google2FA $google2fa) {}
+    public function __construct(private Google2FA $google2fa, private QrCode $qrCode) {}
 
     public function generateSecret(): string
     {
@@ -31,10 +27,8 @@ class AuthenticatorApp
     {
         $label = rawurlencode(self::ISSUER.':'.$user->email);
         $query = http_build_query(['secret' => $secret, 'issuer' => self::ISSUER], encoding_type: PHP_QUERY_RFC3986);
-        $svg = (new Writer(new ImageRenderer(new RendererStyle(192), new SvgImageBackEnd)))
-            ->writeString("otpauth://totp/{$label}?{$query}");
 
-        return 'data:image/svg+xml;base64,'.base64_encode($svg);
+        return $this->qrCode->imageFor("otpauth://totp/{$label}?{$query}");
     }
 
     /**

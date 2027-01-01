@@ -102,6 +102,22 @@ class Tool extends Model
     }
 
     /**
+     * @return HasMany<Rating, $this>
+     */
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(Rating::class);
+    }
+
+    /**
+     * @return HasMany<Comment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
+    /**
      * Order by number of recommendations, counting only those for the given role if there is one.
      *
      * @param  Builder<Tool>  $query
@@ -112,6 +128,21 @@ class Tool extends Model
         $query
             ->withCount(['recommendations as ranking_count' => fn (Builder $query) => $query
                 ->when($role, fn (Builder $query, UserRole $role) => $query->forRole($role))])
+            ->orderByDesc('ranking_count');
+    }
+
+    /**
+     * Order by average rating, and among equals by number of ratings. Tools without ratings come last.
+     *
+     * @param  Builder<Tool>  $query
+     */
+    #[Scope]
+    protected function highestRated(Builder $query): void
+    {
+        $query
+            ->withAvg('ratings as ranking_score', 'score')
+            ->withCount('ratings as ranking_count')
+            ->orderByRaw('ranking_score desc nulls last')
             ->orderByDesc('ranking_count');
     }
 

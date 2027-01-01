@@ -63,7 +63,9 @@ class UserTwoFactorControllerTest extends TestCase
     {
         config(['services.telegram' => ['bot_token' => 'secret', 'bot_username' => 'toolbox_bot']]);
         $member = $this->signIn();
-        $url = $this->begin('telegram')->json('data.telegram_url');
+        $setup = $this->begin('telegram');
+        $url = $setup->json('data.telegram_url');
+        $this->assertStringStartsWith('data:image/svg+xml;base64,', $setup->json('data.qr_code'));
         $this->assertStringStartsWith('https://t.me/toolbox_bot?start=', $url);
         $start = fn (string $token, int $id): array => [
             'update_id' => $id,

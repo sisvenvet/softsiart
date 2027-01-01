@@ -6,6 +6,8 @@ use App\Enums\ToolStatus;
 use App\Enums\ToolType;
 use App\Enums\UserRole;
 use App\Models\Category;
+use App\Models\Comment;
+use App\Models\Rating;
 use App\Models\Recommendation;
 use App\Models\Role;
 use App\Models\Tool;
@@ -72,6 +74,12 @@ class DemoSeeder extends Seeder
         $this->recommend('frontend@example.com', 'https://claude.com/claude-code', [UserRole::Frontend], 'Speeds up building components.');
         $this->recommend('backend@example.com', 'https://github.com/laravel/boost', [UserRole::Backend], 'Keeps suggestions in line with our Laravel version.');
         $this->recommend('qa@example.com', 'https://github.com/microsoft/playwright-mcp', [UserRole::Qa, UserRole::Frontend], 'Good for reproducing bugs quickly.');
+
+        $this->rate('backend@example.com', 'https://claude.com/claude-code', 5);
+        $this->rate('frontend@example.com', 'https://claude.com/claude-code', 4);
+        $this->rate('backend@example.com', 'https://github.com/laravel/boost', 4);
+
+        $this->comment('frontend@example.com', 'https://claude.com/claude-code', 'Ask for a plan first. The result is much better.');
     }
 
     /**
@@ -83,6 +91,23 @@ class DemoSeeder extends Seeder
             'user_id' => User::where('email', $email)->firstOrFail()->id,
             'tool_id' => Tool::where('url', $url)->firstOrFail()->id,
         ], ['roles' => $roles, 'note' => $note]);
+    }
+
+    private function rate(string $email, string $url, int $score): void
+    {
+        Rating::firstOrCreate([
+            'user_id' => User::where('email', $email)->firstOrFail()->id,
+            'tool_id' => Tool::where('url', $url)->firstOrFail()->id,
+        ], ['score' => $score]);
+    }
+
+    private function comment(string $email, string $url, string $body): void
+    {
+        Comment::firstOrCreate([
+            'user_id' => User::where('email', $email)->firstOrFail()->id,
+            'tool_id' => Tool::where('url', $url)->firstOrFail()->id,
+            'body' => $body,
+        ]);
     }
 
     /**

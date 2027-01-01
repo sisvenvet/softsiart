@@ -12,6 +12,7 @@ import {
   type ToolStatus,
 } from "@/lib/types";
 import { useUrlFilters } from "@/lib/use-url-filters";
+import { FilterSelects } from "./filter-selects";
 import { ReviewButtons, StatusChip } from "./tool-status";
 import { ErrorMessage, Loading, PageTitle, Pager } from "./ui";
 
@@ -53,26 +54,7 @@ export function AdminTools() {
         </dl>
       )}
       <div className="panel mb-6 grid gap-3 sm:grid-cols-3">
-        {filters.map(({ name, label, all, options }) => (
-          <div key={name}>
-            <label htmlFor={`filter-${name}`} className="mb-1 block text-sm font-medium">
-              {label}
-            </label>
-            <select
-              id={`filter-${name}`}
-              className="input"
-              value={params.get(name) ?? ""}
-              onChange={(event) => change(name, event.target.value)}
-            >
-              <option value="">{all}</option>
-              {options.map(([value, text]) => (
-                <option key={value} value={value}>
-                  {text}
-                </option>
-              ))}
-            </select>
-          </div>
-        ))}
+        <FilterSelects filters={filters} params={params} onChange={change} />
       </div>
       {error ? (
         <ErrorMessage>{error.message}</ErrorMessage>

@@ -54,6 +54,12 @@ class ToolResource extends JsonResource
                     ? new RecommendationResource($mine)
                     : null,
             ),
+            'ratings_count' => $this->whenCounted('ratings'),
+            'average_rating' => $this->whenAggregated('ratings', 'score', 'avg', fn (string|float $average): float => round((float) $average, 1)),
+            'my_rating' => $this->whenLoaded(
+                'ratings',
+                fn (): ?int => $this->ratings->firstWhere('user_id', $request->user()->id)?->score,
+            ),
             'can' => [
                 'update' => $request->user()->can('update', $this->resource),
                 'delete' => $request->user()->can('delete', $this->resource),

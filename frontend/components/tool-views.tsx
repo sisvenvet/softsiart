@@ -8,6 +8,8 @@ import { isToolListKey } from "@/lib/keys";
 import { DIFFICULTIES, ROLES, TOOL_TYPES, type Item, type Tool } from "@/lib/types";
 import { useSubmit } from "@/lib/use-submit";
 import { useFeedback } from "./feedback";
+import { Comments } from "./comments";
+import { AverageRating, RateTool } from "./rating";
 import { Recommendations } from "./recommendations";
 import { recommendationSummary } from "./tool-card";
 import { EditToolButton } from "./tool-dialog";
@@ -164,13 +166,23 @@ export function ToolDetails() {
               </ul>
             </section>
           )}
+          {tool.status === "approved" && <Comments key={tool.id} tool={tool} />}
         </div>
         {tool.status === "approved" && (
-          <section className="min-w-0">
-            <h2 className="text-lg font-semibold">Recommendations</h2>
-            <p className="mb-4 text-sm text-muted">{recommendationSummary(tool)}</p>
-            <Recommendations tool={tool} />
-          </section>
+          <div className="min-w-0 space-y-8">
+            <section>
+              <h2 className="text-lg font-semibold">Rating</h2>
+              <p className="mb-4 text-sm text-muted">
+                {tool.ratings_count > 0 ? <AverageRating tool={tool} /> : "No ratings yet"}
+              </p>
+              <RateTool tool={tool} />
+            </section>
+            <section>
+              <h2 className="text-lg font-semibold">Recommendations</h2>
+              <p className="mb-4 text-sm text-muted">{recommendationSummary(tool)}</p>
+              <Recommendations tool={tool} />
+            </section>
+          </div>
         )}
       </div>
     </>
@@ -204,7 +216,7 @@ function DeleteButton({ tool }: { tool: Tool }) {
   async function remove() {
     const sure = await confirm({
       title: `Delete ${tool.name}?`,
-      text: "Its recommendations and screenshots are deleted too. This can't be undone.",
+      text: "Its ratings, comments, recommendations and screenshots are deleted too. This can't be undone.",
       action: "Delete tool",
     });
     if (!sure) return;

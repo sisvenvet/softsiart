@@ -15,7 +15,7 @@ import { ErrorMessage, Field, Loading } from "./ui";
 type Setup =
   | { method: "email" }
   | { method: "app"; secret: string; qr_code: string }
-  | { method: "telegram"; telegram_url: string };
+  | { method: "telegram"; telegram_url: string; qr_code: string };
 
 const DESCRIPTIONS: Record<TwoFactorMethod, string> = {
   email: "We send a code to your email address.",
@@ -127,6 +127,8 @@ function FinishSetup({
   );
 
   if (setup.method === "telegram") {
+    const startMessage = `/start ${new URL(setup.telegram_url).searchParams.get("start")}`;
+
     return (
       <div className="space-y-4">
         <ol className="list-decimal space-y-2 pl-5 text-sm">
@@ -134,8 +136,14 @@ function FinishSetup({
             <a href={setup.telegram_url} target="_blank" rel="noopener noreferrer" className="text-accent underline">
               Open our bot in Telegram
             </a>
+            , or scan this with your phone:
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={setup.qr_code} alt="QR code that opens our bot" width={192} height={192} className="mt-2" />
           </li>
-          <li>Press Start there.</li>
+          <li>
+            Press Start there. In Telegram Web, send the bot this message instead:{" "}
+            <code className="font-mono break-all">{startMessage}</code>
+          </li>
           <li>Come back and press the button below.</li>
         </ol>
         <ErrorMessage>{message ?? fieldError("code")}</ErrorMessage>

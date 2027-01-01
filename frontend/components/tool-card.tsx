@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { TOOL_TYPES, type Tool } from "@/lib/types";
+import { AverageRating } from "./rating";
 import { StatusChip } from "./tool-status";
 
 export function ToolGrid({ tools }: { tools: Tool[] }) {
@@ -31,7 +32,10 @@ export function ToolGrid({ tools }: { tools: Tool[] }) {
               {tool.tags.map(({ name }) => `#${name}`).join(" ")}
             </p>
           )}
-          <p className="mt-auto border-t border-line pt-3 text-sm text-muted">{recommendationSummary(tool)}</p>
+          <div className="mt-auto flex justify-between gap-3 border-t border-line pt-3 text-sm text-muted">
+            <p>{recommendationSummary(tool)}</p>
+            <AverageRating tool={tool} />
+          </div>
         </li>
       ))}
     </ul>

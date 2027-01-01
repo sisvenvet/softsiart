@@ -112,7 +112,7 @@ test("Telegram is connected by pressing Start (with simulated answers)", async (
   await context.route(/api\/v1\/user\/two-factor/, async (route) => {
     const method = route.request().method();
     if (method === "GET") return route.fulfill({ json: { data: ["email", "app", "telegram"] } });
-    if (method === "POST") return route.fulfill({ json: { data: { method: "telegram", telegram_url: link } } });
+    if (method === "POST") return route.fulfill({ json: { data: { method: "telegram", telegram_url: link, qr_code: "data:image/svg+xml," } } });
     if (pressedStart) return route.fulfill({ json: { data: {} } });
     return route.fulfill({ status: 422, json: { message: reminder, errors: { code: [reminder] } } });
   });
@@ -122,6 +122,7 @@ test("Telegram is connected by pressing Start (with simulated answers)", async (
   await expect(page.getByRole("radio", { name: /^Email/ })).toBeChecked();
   await chooseMethod(page, /^Telegram/);
   await expect(page.getByRole("link", { name: "Open our bot in Telegram" })).toHaveAttribute("href", link);
+  await expect(page.getByText("/start abc", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "I pressed Start" }).click();
   await expect(page.getByText(reminder)).toBeVisible();
   pressedStart = true;

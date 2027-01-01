@@ -19,6 +19,7 @@ class TwoFactorSetup
         private TwoFactorCode $twoFactorCode,
         private AuthenticatorApp $authenticatorApp,
         private TelegramBot $telegramBot,
+        private QrCode $qrCode,
     ) {}
 
     /**
@@ -49,7 +50,8 @@ class TwoFactorSetup
             $details = ['secret' => $key, 'qr_code' => $this->authenticatorApp->qrCode($user, $key)];
         } else {
             $key = Str::random(32);
-            $details = ['telegram_url' => $this->telegramBot->linkFor($key)];
+            $url = $this->telegramBot->linkFor($key);
+            $details = ['telegram_url' => $url, 'qr_code' => $this->qrCode->imageFor($url)];
         }
 
         $session->put(self::SETUP, ['method' => $method->value, 'key' => $key]);
